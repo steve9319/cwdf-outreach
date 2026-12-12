@@ -36,16 +36,68 @@ test("volunteer records a quick visit without horizontal scrolling", async ({ pa
   await expect(page.getByLabel("Unit number")).toHaveValue("");
 });
 
+test("address and visit date share the first profile step", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+
+  await page.goto("/visits/full");
+  await expect(page.getByRole("heading", { name: "Full household visit" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.locator("form label, form legend")).toHaveText([
+    "Block number",
+    "Street name",
+    "Unit number",
+    "Postal code",
+    "Housing type",
+    "Visit date",
+    "Visit time",
+    "Door status",
+    "Visit outcome",
+  ]);
+
+  await page.goto("/visits/event");
+  await expect(page.getByRole("heading", { name: "Event outreach" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.locator("form label, form legend")).toHaveText([
+    "Block number",
+    "Street name",
+    "Unit number",
+    "Postal code",
+    "Housing type",
+    "Visit date",
+    "Visit time",
+    "Event",
+    "Event name if it is not listed",
+    "Event location",
+    "Visit outcome",
+  ]);
+  await expect(page.getByText("Door status")).toHaveCount(0);
+
+  await page.goto("/households/new");
+  await expect(page.getByRole("heading", { name: "New household profile" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.getByLabel("Block number")).toBeVisible();
+  await expect(page.getByLabel("Visit date")).toBeVisible();
+  await expect(page.getByLabel("Visit time")).toBeVisible();
+});
+
 test("children can be added and removal asks for confirmation", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("demo-volunteer").click();
   await page.goto("/households/new");
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.getByLabel("Visit date")).toBeVisible();
+  await expect(page.getByLabel("Visit time")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Enter the block, street, and unit.")).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
   await page.getByLabel("Block number").fill("101");
   await page.getByLabel("Street name").fill("Fictitious Crescent");
   await page.getByLabel("Unit number").fill("12-12");
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 2 of 6: Household")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 3 of 6: Members")).toBeVisible();
   await page.getByLabel("Number of children staying together").fill("2");
   await expect(page.getByText("Child 1")).toBeVisible();
   await expect(page.getByText("Child 2")).toBeVisible();

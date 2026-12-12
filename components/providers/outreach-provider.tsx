@@ -96,7 +96,7 @@ function unwrap<T>(result: DomainResult<T> | null): SimpleResult<T> {
   return { ok: true, data: result.data };
 }
 
-export function OutreachProvider({ mode, children }: { mode: DeploymentMode; children: React.ReactNode }) {
+export function OutreachProvider({ mode, children }: React.PropsWithChildren<{ mode: DeploymentMode }>) {
   const [state, setState] = useState<AppState | null>(() => (mode === "demo" ? createSeedState() : null));
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(mode !== "demo");

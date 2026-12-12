@@ -16,7 +16,7 @@ import { profileSchema } from "@/lib/domain/validation";
 import type { AgeStatus, Gender, Member, ProfileInput } from "@/lib/domain/types";
 import { AGE_STATUSES, COMPOSITIONS, GENDERS, HOUSING_TYPES } from "@/lib/domain/types";
 
-const STEPS = ["Visit", "Address", "Household", "Members", "Assistance", "Needs", "Review"] as const;
+const STEPS = ["Visit & Address", "Household", "Members", "Assistance", "Needs", "Review"] as const;
 
 export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
   const { submitProfile, testMode, view, handoff, setHandoff } = useOutreach();
@@ -70,7 +70,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
   async function onSubmit(input: ProfileInput) {
     if (testMode && !input.fictitiousConfirmed) {
       setError("Confirm that this submission uses fictitious information only.");
-      setStep(6);
+      setStep(5);
       return;
     }
     setBusy(true);
@@ -103,6 +103,34 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
       </div>
       {step === 0 ? (
         <>
+          <Field label="Block number" htmlFor="blockNumber" error={form.formState.errors.blockNumber?.message}>
+            <input id="blockNumber" className={controlClass} {...form.register("blockNumber")} />
+          </Field>
+          <Field label="Street name" htmlFor="streetName" error={form.formState.errors.streetName?.message}>
+            <input id="streetName" className={controlClass} {...form.register("streetName")} />
+          </Field>
+          <Field label="Unit number" htmlFor="unitNumber" hint="Leading zeros are kept." error={form.formState.errors.unitNumber?.message}>
+            <input id="unitNumber" className={controlClass} {...form.register("unitNumber")} />
+          </Field>
+          <Field label="Postal code" htmlFor="postalCode" hint="Optional.">
+            <input id="postalCode" inputMode="numeric" className={controlClass} {...form.register("postalCode")} />
+          </Field>
+          <Field label="Housing type" htmlFor="housingType">
+            <select id="housingType" className={controlClass} {...form.register("housingType")}>
+              <option value="">Select</option>
+              {HOUSING_TYPES.map((item) => (
+                <option key={item} value={item}>
+                  {housingLabel[item]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Visit date" htmlFor="visitDate">
+            <input id="visitDate" type="date" className={controlClass} {...form.register("visitDate")} />
+          </Field>
+          <Field label="Visit time" htmlFor="visitTime">
+            <input id="visitTime" type="time" className={controlClass} {...form.register("visitTime")} />
+          </Field>
           {mode === "event" ? (
             <>
               <Field label="Event" htmlFor="eventId">
@@ -136,41 +164,9 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
             options={Object.entries(visitOutcomeLabel).map(([value, label]) => ({ value, label }))}
             onChange={(value) => form.setValue("visitOutcome", value as ProfileInput["visitOutcome"], { shouldDirty: true })}
           />
-          <Field label="Visit date" htmlFor="visitDate">
-            <input id="visitDate" type="date" className={controlClass} {...form.register("visitDate")} />
-          </Field>
-          <Field label="Visit time" htmlFor="visitTime">
-            <input id="visitTime" type="time" className={controlClass} {...form.register("visitTime")} />
-          </Field>
         </>
       ) : null}
       {step === 1 ? (
-        <>
-          <Field label="Block number" htmlFor="blockNumber" error={form.formState.errors.blockNumber?.message}>
-            <input id="blockNumber" className={controlClass} {...form.register("blockNumber")} />
-          </Field>
-          <Field label="Street name" htmlFor="streetName" error={form.formState.errors.streetName?.message}>
-            <input id="streetName" className={controlClass} {...form.register("streetName")} />
-          </Field>
-          <Field label="Unit number" htmlFor="unitNumber" hint="Leading zeros are kept." error={form.formState.errors.unitNumber?.message}>
-            <input id="unitNumber" className={controlClass} {...form.register("unitNumber")} />
-          </Field>
-          <Field label="Postal code" htmlFor="postalCode" hint="Optional.">
-            <input id="postalCode" inputMode="numeric" className={controlClass} {...form.register("postalCode")} />
-          </Field>
-          <Field label="Housing type" htmlFor="housingType">
-            <select id="housingType" className={controlClass} {...form.register("housingType")}>
-              <option value="">Select</option>
-              {HOUSING_TYPES.map((item) => (
-                <option key={item} value={item}>
-                  {housingLabel[item]}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </>
-      ) : null}
-      {step === 2 ? (
         <>
           <Field label="Resident name" htmlFor="contactName" hint="Optional. Do not infer race from a name.">
             <input id="contactName" className={controlClass} autoComplete="off" {...form.register("contactName")} />
@@ -230,7 +226,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </Field>
         </>
       ) : null}
-      {step === 3 ? (
+      {step === 2 ? (
         <>
           <SpouseFields title="Husband" prefix="husband" form={form} />
           <SpouseFields title="Wife" prefix="wife" form={form} />
@@ -299,7 +295,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </p>
         </>
       ) : null}
-      {step === 4 ? (
+      {step === 3 ? (
         <>
           <Field label="Current assistance status" htmlFor="currentAssistanceStatus" hint="Unknown is not the same as no assistance.">
             <select id="currentAssistanceStatus" className={controlClass} {...form.register("currentAssistanceStatus")}>
@@ -342,7 +338,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </Button>
         </>
       ) : null}
-      {step === 5 ? (
+      {step === 4 ? (
         <>
           <Field label="Additional assistance" htmlFor="additionalAssistanceStatus">
             <select id="additionalAssistanceStatus" className={controlClass} {...form.register("additionalAssistanceStatus")}>
@@ -399,7 +395,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </Field>
         </>
       ) : null}
-      {step === 6 ? (
+      {step === 5 ? (
         <>
           <div className="mb-4 rounded-xl bg-paper p-3 text-sm">
             <p className="font-semibold">{view?.settings.noticeVersion}</p>
@@ -435,7 +431,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           {form.formState.errors.root?.message || error ? <p className="mb-3 font-semibold text-banner">{error}</p> : null}
         </>
       ) : null}
-      {error && step !== 6 ? (
+      {error && step !== 5 ? (
         <p className="mb-3 font-semibold text-banner" role="alert">
           {error}
         </p>
@@ -446,11 +442,11 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
             Back
           </Button>
         ) : null}
-        {step < 6 ? (
+        {step < 5 ? (
           <Button
             type="button"
             onClick={() => {
-              if (step === 1 && (!values.blockNumber.trim() || !values.streetName.trim() || !values.unitNumber.trim())) {
+              if (step === 0 && (!values.blockNumber.trim() || !values.streetName.trim() || !values.unitNumber.trim())) {
                 setError("Enter the block, street, and unit.");
                 return;
               }
