@@ -9,12 +9,12 @@ import { Button } from "@/components/ui/button";
 import { ChoiceGroup, controlClass, Field } from "@/components/ui/field";
 import { calculatedHouseholdSize, householdSizeWarning, spouseResides } from "@/lib/domain/household";
 import { resolveChildCountChange } from "@/lib/domain/children";
-import { nowInSingapore } from "@/lib/domain/dates";
+import { formatDisplayDate, formatDisplayTime, nowInSingapore } from "@/lib/domain/dates";
 import { emptyProfile } from "@/lib/domain/form-defaults";
 import { PROFILE_STEPS as STEPS, profileValidationBanner } from "@/lib/domain/form-errors";
-import { agePhrase, ageStatusLabel, compositionLabel, doorStatusLabel, genderLabel, genderShort, housingLabel, visitOutcomeLabel } from "@/lib/domain/labels";
+import { agePhrase, ageStatusLabel, additionalStatusLabel, assistanceOverviewLabel, compositionLabel, doorStatusLabel, genderLabel, genderShort, housingLabel, visitOutcomeLabel } from "@/lib/domain/labels";
 import { profileSchema } from "@/lib/domain/validation";
-import type { AgeStatus, Gender, Member, ProfileInput } from "@/lib/domain/types";
+import type { AgeStatus, Gender, Member, OutreachEvent, ProfileInput } from "@/lib/domain/types";
 import { AGE_STATUSES, COMPOSITIONS, GENDERS, HOUSING_TYPES } from "@/lib/domain/types";
 
 export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
@@ -402,23 +402,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </Field>
         </>
       ) : null}
-      {step === 5 ? (
-        <>
-          <div className="mb-4 grid gap-2 text-sm">
-            {(["TT", "HH", "MMB"] as const).map((type) => (
-              <Field key={type} label={`${view?.settings.classificationDefinitions[type].label ?? type} — definition to be confirmed`} htmlFor={type}>
-                <select id={type} className={controlClass} {...form.register(`classifications.${type}`)}>
-                  <option value="">Select</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
-                  <option value="unknown">Unknown</option>
-                  <option value="not_applicable">Not applicable</option>
-                </select>
-              </Field>
-            ))}
-          </div>
-        </>
-      ) : null}
+      {step === 5 ? <ReviewSummary values={values} recordedSize={calculated} sizeWarning={warning} events={view?.events ?? []} /> : null}
       {error && step !== 5 ? (
         <p className="mb-3 font-semibold text-banner" role="alert">
           {error}
@@ -547,6 +531,108 @@ function OtherMembers({ form }: { form: ReturnType<typeof useForm<ProfileInput>>
       <Button type="button" variant="outline" onClick={() => others.append({ relationship: "", gender: "", ageYears: "", ageCertainty: "exact", resides: true })}>
         Add household member
       </Button>
+    </div>
+  );
+}
+
+function followUpSummary(followUp: ProfileInput["followUp"]): string | null {
+  const description = followUp.description.trim();
+  const due = followUp.dueDate ? formatDisplayDate(followUp.dueDate) : "";
+  if (!followUp.enabled && !description && !due) return null;
+  if (description && due) return `${description} (target ${due})`;
+  if (description) return description;
+  if (due) return `Target ${due}`;
+  return "Required";
+}
+
+function ReviewSummary({
+  values,
+  recordedSize,
+  sizeWarning,
+  events,
+}: {
+  values: ProfileInput;
+  recordedSize: number;
+  sizeWarning: string | null;
+  events: OutreachEvent[];
+}) {
+  const eventName = events.find((event) => event.id === values.eventId)?.eventName || values.adHocEventName.trim();
+  const visitRows =
+    values.mode === "event"
+      ? [
+          { term: "Date", detail: formatDisplayDate(values.visitDate) || "Not entered" },
+          { term: "Time", detail: formatDisplayTime(values.visitTime) || "Not entered" },
+          { term: "Event", detail: eventName || "Not entered" },
+          ...(values.eventLocation.trim() ? [{ term: "Event location", detail: values.eventLocation.trim() }] : []),
+          { term: "Visit outcome", detail: visitOutcomeLabel[values.visitOutcome] },
+        ]
+      : [
+          { term: "Date", detail: formatDisplayDate(values.visitDate) || "Not entered" },
+          { term: "Time", detail: formatDisplayTime(values.visitTime) || "Not entered" },
+          { term: "Door status", detail: doorStatusLabel[values.doorStatus] },
+          { term: "Visit outcome", detail: visitOutcomeLabel[values.visitOutcome] },
+        ];
+  const residentRows = [
+    ...(values.contactName.trim() ? [{ term: "Name", detail: values.contactName.trim() }] : []),
+    ...(values.contactNumber.trim() ? [{ term: "Contact number", detail: values.contactNumber.trim() }] : []),
+  ];
+  const assistanceRows = [
+    { term: "Status", detail: values.currentAssistanceStatus ? assistanceOverviewLabel[values.currentAssistanceStatus] : "Not recorded" },
+    ...(values.assistanceRecords.length > 0 ? [{ term: "Assistance records", detail: String(values.assistanceRecords.length) }] : []),
+    ...(values.additionalAssistanceStatus ? [{ term: "Additional assistance", detail: additionalStatusLabel[values.additionalAssistanceStatus] }] : []),
+    ...(values.needs.length > 0 ? [{ term: "Assistance needs", detail: String(values.needs.length) }] : []),
+  ];
+  const followUp = followUpSummary(values.followUp);
+  if (followUp) assistanceRows.push({ term: "Follow-up", detail: followUp });
+
+  return (
+    <section aria-labelledby="review-summary-heading" data-testid="review-summary" className="mb-4 rounded-xl border border-line bg-paper p-4">
+      <h2 id="review-summary-heading" className="text-lg font-bold text-navy">
+        Review summary
+      </h2>
+      <p className="mt-1 text-sm text-ink/70">Check these details, then submit the household profile.</p>
+      <SummarySection
+        title="Address"
+        rows={[
+          { term: "Block", detail: values.blockNumber.trim() || "Not entered" },
+          { term: "Street", detail: values.streetName.trim() || "Not entered" },
+          { term: "Unit", detail: values.unitNumber.trim() || "Not entered" },
+          ...(values.postalCode.trim() ? [{ term: "Postal code", detail: values.postalCode.trim() }] : []),
+          ...(values.housingType ? [{ term: "Housing type", detail: housingLabel[values.housingType] }] : []),
+        ]}
+      />
+      <SummarySection title="Visit" rows={visitRows} />
+      {residentRows.length > 0 ? <SummarySection title="Resident" rows={residentRows} /> : null}
+      <SummarySection
+        title="Household size"
+        rows={[
+          { term: "Recorded members", detail: String(recordedSize) },
+          ...(values.reportedHouseholdSize.trim() ? [{ term: "Reported size", detail: values.reportedHouseholdSize.trim() }] : []),
+        ]}
+        note={sizeWarning}
+      />
+      <SummarySection title="Assistance" rows={assistanceRows} />
+    </section>
+  );
+}
+
+function SummarySection({ title, rows, note }: { title: string; rows: { term: string; detail: string }[]; note?: string | null }) {
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <h3 className="text-base font-semibold text-navy">{title}</h3>
+      <dl className="mt-2 grid gap-2">
+        {rows.map((row) => (
+          <div key={row.term}>
+            <dt className="text-sm text-ink/70">{row.term}</dt>
+            <dd className="text-base font-medium">{row.detail}</dd>
+          </div>
+        ))}
+      </dl>
+      {note ? (
+        <p className="mt-2 text-sm font-semibold" role="status">
+          {note}
+        </p>
+      ) : null}
     </div>
   );
 }

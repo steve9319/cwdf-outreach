@@ -60,6 +60,12 @@ describe("profile submit validation banner", () => {
     expect(profileValidationBanner(result.errors)).toBeNull();
   });
 
+  it("accepts blank TT, HH, and MMB classifications", async () => {
+    const result = await resolver(profile({ classifications: { TT: "", HH: "", MMB: "" } }), undefined, { fields: {}, shouldUseNativeValidation: false });
+    expect(result.errors).toEqual({});
+    expect(profileValidationBanner(result.errors)).toBeNull();
+  });
+
   it("names the Assistance step when receiving status has no record", async () => {
     const banner = await bannerFor(profile({ currentAssistanceStatus: "receiving", assistanceRecords: [] }));
     expect(banner).toMatchObject({

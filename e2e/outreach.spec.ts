@@ -150,6 +150,8 @@ test("submit household profile explains an earlier-step error and can still save
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Step 6 of 6: Review")).toBeVisible();
+  await expect(page.getByTestId("review-summary")).toBeVisible();
+  await expect(page.locator("#TT, #HH, #MMB")).toHaveCount(0);
   await expect(page.getByLabel("Data collection notice")).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: /fictitious/i })).toHaveCount(0);
   await page.getByRole("button", { name: "Submit household profile" }).click();
@@ -176,6 +178,95 @@ test("submit household profile explains an earlier-step error and can still save
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Submit household profile" }).click();
   await expect(page.getByRole("heading", { name: "Record saved" })).toBeVisible();
+});
+
+test("review step summarises the household without TT, HH, or MMB and submits", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+  await page.goto("/households/new");
+  await page.getByLabel("Block number").fill("202");
+  await page.getByLabel("Street name").fill("Summary Street");
+  await page.getByLabel("Unit number").fill("08-08");
+  await page.getByLabel("Postal code").fill("123456");
+  await page.getByLabel("Housing type").selectOption("hdb_rental");
+  await page.getByLabel("Visit date").fill("2026-12-11");
+  await page.getByLabel("Visit time").fill("09:30");
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  await page.getByRole("button", { name: "Resident contacted", exact: true }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await page.getByLabel("Resident name").fill("Mdm Summary");
+  await page.getByLabel("Contact number").fill("61234567");
+  await page.getByLabel("Reported household size").fill("3");
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await page.locator("#wife-status").selectOption("known");
+  await page.locator("#wife-years").fill("70");
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await page.getByLabel("Current assistance status").selectOption("receiving");
+  await page.getByRole("button", { name: "Add assistance record" }).click();
+  await page.locator("#assist-0").selectOption({ label: "Food rations" });
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await page.getByLabel("Additional assistance").selectOption("needs_identified");
+  await page.getByRole("button", { name: "Add assistance need" }).click();
+  await page.locator("#need-0").selectOption({ label: "Mobility assistance" });
+  await page.getByLabel("Follow-up required").check();
+  await page.getByLabel("Follow-up description").fill("Call back next week");
+  await page.getByLabel("Target date").fill("2026-12-20");
+  await page.getByRole("button", { name: "Next" }).click();
+
+  await expect(page.getByText("Step 6 of 6: Review")).toBeVisible();
+  const summary = page.getByTestId("review-summary");
+  await expect(summary).toBeVisible();
+  await expect(summary.locator("select, input, textarea")).toHaveCount(0);
+  await expect(summary).toContainText("202");
+  await expect(summary).toContainText("Summary Street");
+  await expect(summary).toContainText("08-08");
+  await expect(summary).toContainText("123456");
+  await expect(summary).toContainText("HDB rental flat");
+  await expect(summary).toContainText("11 Dec 2026");
+  await expect(summary).toContainText("09:30");
+  await expect(summary).toContainText("Open");
+  await expect(summary).toContainText("Resident contacted");
+  await expect(summary).toContainText("Mdm Summary");
+  await expect(summary).toContainText("61234567");
+  await expect(summary.getByText("Recorded members", { exact: true }).locator("..")).toContainText("1");
+  await expect(summary.getByText("Reported size", { exact: true }).locator("..")).toContainText("3");
+  await expect(summary).toContainText("Reported household size (3) differs from recorded members (1). You can still submit.");
+  await expect(summary).toContainText("Receiving assistance");
+  await expect(summary.getByText("Assistance records", { exact: true }).locator("..")).toContainText("1");
+  await expect(summary).toContainText("Additional assistance identified");
+  await expect(summary.getByText("Assistance needs", { exact: true }).locator("..")).toContainText("1");
+  await expect(summary).toContainText("Call back next week (target 20 Dec 2026)");
+  await expect(page.locator("#TT, #HH, #MMB")).toHaveCount(0);
+  await expect(page.getByText("definition to be confirmed")).toHaveCount(0);
+  await expect(page.getByLabel("Data collection notice")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /fictitious/i })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Submit household profile" }).click();
+  await expect(page.getByRole("heading", { name: "Record saved" })).toBeVisible();
+});
+
+test("event review shows the event instead of door status", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+  await page.goto("/visits/event");
+  await page.getByLabel("Block number").fill("303");
+  await page.getByLabel("Street name").fill("Event Lane");
+  await page.getByLabel("Unit number").fill("04-04");
+  await page.getByLabel("Event name if it is not listed").fill("Void Deck Gathering");
+  await page.getByLabel("Event location").fill("Fictitious Crescent void deck");
+  for (let step = 0; step < 5; step += 1) {
+    await page.getByRole("button", { name: "Next" }).click();
+  }
+  const summary = page.getByTestId("review-summary");
+  await expect(page.getByText("Step 6 of 6: Review")).toBeVisible();
+  await expect(summary).toContainText("Void Deck Gathering");
+  await expect(summary).toContainText("Fictitious Crescent void deck");
+  await expect(summary.getByText("Door status")).toHaveCount(0);
+  await expect(page.locator("#TT, #HH, #MMB")).toHaveCount(0);
 });
 
 test("quick visit explains a validation error instead of failing silently", async ({ page }) => {
