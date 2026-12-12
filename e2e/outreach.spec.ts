@@ -36,16 +36,68 @@ test("volunteer records a quick visit without horizontal scrolling", async ({ pa
   await expect(page.getByLabel("Unit number")).toHaveValue("");
 });
 
+test("address and visit date share the first profile step", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+
+  await page.goto("/visits/full");
+  await expect(page.getByRole("heading", { name: "Full household visit" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.locator("form label, form legend")).toHaveText([
+    "Block number",
+    "Street name",
+    "Unit number",
+    "Postal code",
+    "Housing type",
+    "Visit date",
+    "Visit time",
+    "Door status",
+    "Visit outcome",
+  ]);
+
+  await page.goto("/visits/event");
+  await expect(page.getByRole("heading", { name: "Event outreach" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.locator("form label, form legend")).toHaveText([
+    "Block number",
+    "Street name",
+    "Unit number",
+    "Postal code",
+    "Housing type",
+    "Visit date",
+    "Visit time",
+    "Event",
+    "Event name if it is not listed",
+    "Event location",
+    "Visit outcome",
+  ]);
+  await expect(page.getByText("Door status")).toHaveCount(0);
+
+  await page.goto("/households/new");
+  await expect(page.getByRole("heading", { name: "New household profile" })).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.getByLabel("Block number")).toBeVisible();
+  await expect(page.getByLabel("Visit date")).toBeVisible();
+  await expect(page.getByLabel("Visit time")).toBeVisible();
+});
+
 test("children can be added and removal asks for confirmation", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("demo-volunteer").click();
   await page.goto("/households/new");
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
+  await expect(page.getByLabel("Visit date")).toBeVisible();
+  await expect(page.getByLabel("Visit time")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Enter the block, street, and unit.")).toBeVisible();
+  await expect(page.getByText("Step 1 of 6: Visit & Address")).toBeVisible();
   await page.getByLabel("Block number").fill("101");
   await page.getByLabel("Street name").fill("Fictitious Crescent");
   await page.getByLabel("Unit number").fill("12-12");
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 2 of 6: Household")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 3 of 6: Members")).toBeVisible();
   await page.getByLabel("Number of children staying together").fill("2");
   await expect(page.getByText("Child 1")).toBeVisible();
   await expect(page.getByText("Child 2")).toBeVisible();
@@ -88,7 +140,6 @@ test("submit household profile explains an earlier-step error and can still save
   await page.getByTestId("demo-volunteer").click();
   await page.goto("/households/new");
   await expect(page.locator("#visitDate")).not.toHaveValue("");
-  await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Block number").fill("101");
   await page.getByLabel("Street name").fill("Fictitious Crescent");
   await page.getByLabel("Unit number").fill("12-34");
@@ -106,7 +157,7 @@ test("submit household profile explains an earlier-step error and can still save
   const submit = page.getByRole("button", { name: "Submit household profile" });
   await expect(alert).toBeVisible();
   await expect(alert).toHaveAttribute("role", "alert");
-  await expect(alert).toContainText("Step 5 (Assistance)");
+  await expect(alert).toContainText("Step 4 (Assistance)");
   await expect(alert).toContainText("Add at least one assistance record, or change the assistance status.");
   const alertBox = await alert.boundingBox();
   const submitBox = await submit.boundingBox();
@@ -114,8 +165,8 @@ test("submit household profile explains an earlier-step error and can still save
   expect(submitBox).not.toBeNull();
   expect(alertBox!.y + alertBox!.height).toBeLessThanOrEqual(submitBox!.y + 1);
 
-  await alert.getByRole("button", { name: "Go to Step 5" }).click();
-  await expect(page.getByText("Step 5 of 7: Assistance")).toBeVisible();
+  await alert.getByRole("button", { name: "Go to Step 4" }).click();
+  await expect(page.getByText("Step 4 of 6: Assistance")).toBeVisible();
   await expect(page.getByLabel("Current assistance status")).toHaveValue("receiving");
   await expect(page.getByText("Add at least one assistance record, or change the assistance status.", { exact: true })).toBeVisible();
 

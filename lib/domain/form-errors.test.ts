@@ -63,41 +63,41 @@ describe("profile submit validation banner", () => {
   it("names the Assistance step when receiving status has no record", async () => {
     const banner = await bannerFor(profile({ currentAssistanceStatus: "receiving", assistanceRecords: [] }));
     expect(banner).toMatchObject({
-      stepIndex: 4,
+      stepIndex: 3,
       stepName: "Assistance",
       message: "Add at least one assistance record, or change the assistance status.",
-      banner: "Step 5 (Assistance): Add at least one assistance record, or change the assistance status.",
+      banner: "Step 4 (Assistance): Add at least one assistance record, or change the assistance status.",
     });
   });
 
   it("maps earlier-step fields onto the step the wizard already shows", async () => {
     const cases: Array<{ input: Partial<ProfileInput>; stepIndex: number; stepName: string; message: string }> = [
-      { input: { visitDate: "" }, stepIndex: 0, stepName: "Visit", message: "Enter a valid date." },
-      { input: { visitTime: "25:99" }, stepIndex: 0, stepName: "Visit", message: "Enter a valid time." },
+      { input: { visitDate: "" }, stepIndex: 0, stepName: "Visit & Address", message: "Enter a valid date." },
+      { input: { visitTime: "25:99" }, stepIndex: 0, stepName: "Visit & Address", message: "Enter a valid time." },
       {
         input: { mode: "event", doorStatus: "not_applicable", eventId: "", adHocEventName: "" },
         stepIndex: 0,
-        stepName: "Visit",
+        stepName: "Visit & Address",
         message: "Choose an event or enter an event name.",
       },
-      { input: { blockNumber: "" }, stepIndex: 1, stepName: "Address", message: "Enter the block number." },
-      { input: { contactNumber: "call-me" }, stepIndex: 2, stepName: "Household", message: "Enter a contact number using digits, spaces, or + only." },
-      { input: { reportedHouseholdSize: "99" }, stepIndex: 2, stepName: "Household", message: "Enter household size as a number from 0 to 40, or leave it blank." },
+      { input: { blockNumber: "" }, stepIndex: 0, stepName: "Visit & Address", message: "Enter the block number." },
+      { input: { contactNumber: "call-me" }, stepIndex: 1, stepName: "Household", message: "Enter a contact number using digits, spaces, or + only." },
+      { input: { reportedHouseholdSize: "99" }, stepIndex: 1, stepName: "Household", message: "Enter household size as a number from 0 to 40, or leave it blank." },
       {
         input: { husband: { ageStatus: "known", ageYears: "" } },
-        stepIndex: 3,
+        stepIndex: 2,
         stepName: "Members",
         message: "Enter the age, or choose Unknown.",
       },
       {
         input: { wife: { ageStatus: "approximate", ageYears: "nope" } },
-        stepIndex: 3,
+        stepIndex: 2,
         stepName: "Members",
         message: "Enter age as a whole number.",
       },
       {
         input: { children: [{ gender: "", ageYears: "4", ageMonths: "", ageCertainty: "exact" }] },
-        stepIndex: 3,
+        stepIndex: 2,
         stepName: "Members",
         message: "Select a gender, Unknown, or Prefer not to disclose.",
       },
@@ -105,7 +105,7 @@ describe("profile submit validation banner", () => {
         input: {
           others: [{ relationship: "father", gender: "", ageYears: "", ageCertainty: "exact", resides: true }],
         },
-        stepIndex: 3,
+        stepIndex: 2,
         stepName: "Members",
         message: "Enter an age or mark it unknown.",
       },
@@ -116,31 +116,31 @@ describe("profile submit validation banner", () => {
             { categoryId: "", description: "", provider: "", frequency: "monthly", startDate: "", endDate: "", status: "receiving", remarks: "" },
           ],
         },
-        stepIndex: 4,
+        stepIndex: 3,
         stepName: "Assistance",
         message: "Choose an assistance category.",
       },
       {
         input: { additionalAssistanceStatus: "needs_identified", needs: [] },
-        stepIndex: 5,
+        stepIndex: 4,
         stepName: "Needs",
         message: "Add at least one assistance need, or change the status.",
       },
       {
         input: { followUp: { enabled: true, description: "", priority: "routine", dueDate: "", categoryId: "" } },
-        stepIndex: 5,
+        stepIndex: 4,
         stepName: "Needs",
         message: "Describe the follow-up. Urgent needs must be reviewed by a coordinator.",
       },
       {
         input: { followUp: { enabled: false, description: "", priority: "routine", dueDate: "soon", categoryId: "" } },
-        stepIndex: 5,
+        stepIndex: 4,
         stepName: "Needs",
         message: "Enter a valid target date.",
       },
       {
         input: { noticeAcknowledgement: "" },
-        stepIndex: 6,
+        stepIndex: 5,
         stepName: "Review",
         message: "Record whether the data collection notice was acknowledged.",
       },
