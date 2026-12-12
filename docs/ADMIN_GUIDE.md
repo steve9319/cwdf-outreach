@@ -35,7 +35,7 @@ Volunteers have no export action, and the export API refuses them.
 
 Administrators can manage users, invitations, blocks, units, events, assistance categories, the TT / HH / MMB labels, age thresholds, the data-collection notice, retention numbers, and fictitious-data reset.
 
-Administration → Settings also chooses the sign-in method: **Email invitation only**, or **Email invitation + Test passcode**. The second option is offered on the sign-in page only in a test deployment that has `TEST_SIGNIN_PASSCODE` set on the server. The change is written to the audit log. Production rejects passcode sign-in even if the switch is left on.
+Administration → Settings chooses one sign-in method: **Test passcode only**, or **Email invitation only**. Test passcode only is shown on the sign-in page in a test deployment that has `TEST_SIGNIN_PASSCODE` set on the server. Email invitation only hides that form. The change is written to the audit log. Production, and an unset `TEST_SIGNIN_PASSCODE`, always use Email invitation only and reject passcode sign-in.
 
 TT, HH, and MMB do not have confirmed definitions. The defaults say so. They are not treated as mutually exclusive. Allowed answers remain Yes, No, Unknown, and Not applicable.
 

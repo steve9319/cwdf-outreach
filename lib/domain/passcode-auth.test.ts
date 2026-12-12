@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resetRateLimits } from "@/lib/domain/rate-limit";
 import {
+  connectedSignInMethod,
   evaluatePasscodeAttempt,
   isSeededDemoBlock,
   passcodeFailuresBlocked,
@@ -89,6 +90,29 @@ describe("passcode sign-in gate", () => {
   it("does not allow sign-in when the database environment could not be read", () => {
     const result = evaluatePasscodeAttempt({ ...OPEN, databaseEnvironment: null });
     expect(result).toMatchObject({ ok: false, status: 403 });
+  });
+});
+
+describe("exclusive sign-in method", () => {
+  const gate = {
+    publicEnvironment: "test" as const,
+    databaseEnvironment: "test" as const,
+    configuredPasscode: "clementine-test",
+    allowPasscodeSignIn: true,
+  };
+
+  it("offers test passcode only when the test switch is on and the server passcode is set", () => {
+    expect(connectedSignInMethod(gate)).toBe("passcode");
+  });
+
+  it("offers email invitation only when the switch is off, in production, or when the passcode is unset", () => {
+    expect(connectedSignInMethod({ ...gate, allowPasscodeSignIn: false })).toBe("email");
+    expect(connectedSignInMethod({ ...gate, publicEnvironment: "production" })).toBe("email");
+    expect(connectedSignInMethod({ ...gate, databaseEnvironment: "production" })).toBe("email");
+    expect(connectedSignInMethod({ ...gate, configuredPasscode: "" })).toBe("email");
+    expect(connectedSignInMethod({ ...gate, configuredPasscode: "   " })).toBe("email");
+    expect(connectedSignInMethod({ ...gate, configuredPasscode: null })).toBe("email");
+    expect(connectedSignInMethod({ ...gate, databaseEnvironment: null })).toBe("email");
   });
 });
 

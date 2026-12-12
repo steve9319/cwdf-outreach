@@ -44,13 +44,13 @@ In Authentication → Providers, enable email. Use magic links or email codes.
 
 ## Test passcode sign-in
 
-Use this only on a test project. It sits beside email invitations. Fictitious Demo Mode is unchanged when Supabase is not connected.
+Use this only on a test project. The two connected sign-in methods are mutually exclusive: **Test passcode only** or **Email invitation only**. Fictitious Demo Mode is unchanged when Supabase is not connected.
 
-1. Apply `supabase/migrations/202612120001_passcode_signin.sql` on the test database.
+1. Apply `supabase/migrations/202612120001_passcode_signin.sql` on the test database. It adds `app_settings.allow_passcode_signin`. No further migration is required to switch between the two methods.
 2. In Vercel, set `TEST_SIGNIN_PASSCODE` on the **test** deployment only. It is a server variable. Do not use the `NEXT_PUBLIC_` prefix. Redeploy so the server process picks it up.
-3. Sign in as an administrator. Open Administration → Settings. Choose **Email invitation + Test passcode** or **Email invitation only**. Saving writes `allow_passcode_signin` and an audit row. The default after the migration is on.
-4. Open the sign-in page. When the deployment is a test, the variable is set, and the switch is on, the card shows **Email invitation** and **Test passcode**. Pick Volunteer, Coordinator, or Administrator, enter the passcode, and sign in. The server creates a real Supabase Auth session for `passcode-volunteer@cdwf.test`, `passcode-coordinator@cdwf.test`, or `passcode-admin@cdwf.test`. The coordinator is given block scope for the seeded fictitious blocks (Fictitious Crescent 101 and 102, and Sample Avenue 215) when those blocks exist.
-5. Leave `TEST_SIGNIN_PASSCODE` unset on production. Passcode sign-in stays hidden and the API returns 403 when `NEXT_PUBLIC_CDWF_ENVIRONMENT` is `production`, when `app_settings.environment` is `production`, or when the variable is empty, even if `allow_passcode_signin` is true.
+3. Sign in as an administrator. Open Administration → Settings. Choose **Test passcode only** (`allow_passcode_signin = true`) or **Email invitation only** (`allow_passcode_signin = false`). Saving writes that column and an audit row. The default after the migration is **Test passcode only**.
+4. Open the sign-in page. When the deployment is a test, the variable is set, and **Test passcode only** is selected, the page shows only the test passcode form: a role picker (Volunteer, Coordinator, or Administrator), a masked passcode field, and the test-data notice. The email invitation form is hidden. The server creates a real Supabase Auth session for `passcode-volunteer@cdwf.test`, `passcode-coordinator@cdwf.test`, or `passcode-admin@cdwf.test`. The coordinator is given block scope for the seeded fictitious blocks (Fictitious Crescent 101 and 102, and Sample Avenue 215) when those blocks exist.
+5. Choose **Email invitation only**, or leave `TEST_SIGNIN_PASSCODE` unset, to show only the invitation email form. Passcode sign-in stays hidden and `POST /api/auth/passcode` returns 403 when `allow_passcode_signin` is false, when `NEXT_PUBLIC_CDWF_ENVIRONMENT` is `production`, when `app_settings.environment` is `production`, or when the variable is empty.
 
 ## First administrator
 
