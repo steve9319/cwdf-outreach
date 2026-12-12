@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { session, mode, testMode, signOut, view } = useOutreach();
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-screen bg-paper pt-[env(safe-area-inset-top)] text-ink">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
         Skip to content
       </a>
@@ -56,10 +56,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
       ) : null}
-      <main id="main" className="mx-auto min-w-0 max-w-5xl px-4 pb-16">
+      <main id="main" className="mx-auto min-w-0 max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
-      <footer className="mx-auto max-w-5xl px-4 pb-8 text-sm text-ink/70">
+      <footer className="mx-auto max-w-5xl px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] text-sm text-ink/70">
         Fictitious evaluation system for CDWF and PA staff. Not an official government service. Do not enter real resident data.
       </footer>
     </div>

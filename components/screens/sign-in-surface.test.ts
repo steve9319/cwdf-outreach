@@ -10,6 +10,8 @@ vi.mock("next/navigation", () => ({
 
 function markup(passcodeSignInOffered: boolean, mode: "demo" | "supabase" = "supabase") {
   return renderToStaticMarkup(
+    // React 19 types require `children` on the props object, while createElement still accepts it as the next argument.
+    // @ts-expect-error children are passed as the third argument
     createElement(OutreachProvider, { mode }, createElement(LandingPage, { passcodeSignInOffered })),
   );
 }

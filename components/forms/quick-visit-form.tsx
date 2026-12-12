@@ -3,12 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { useOutreach } from "@/components/providers/outreach-provider";
 import { ChoiceGroup, controlClass, Field } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { nowInSingapore } from "@/lib/domain/dates";
 import { emptyQuickVisit } from "@/lib/domain/form-defaults";
+import { firstFieldError } from "@/lib/domain/form-errors";
 import { doorStatusLabel, visitOutcomeLabel } from "@/lib/domain/labels";
 import { quickVisitSchema } from "@/lib/domain/validation";
 import type { DoorStatus, QuickVisitInput, VisitOutcome } from "@/lib/domain/types";
@@ -42,6 +43,10 @@ export function QuickVisitForm() {
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [form.formState.isDirty]);
+
+  function onInvalid(errors: FieldErrors<QuickVisitInput>) {
+    setError(firstFieldError(errors)?.message ?? "Check the visit form and try again.");
+  }
 
   async function onSubmit(input: QuickVisitInput) {
     if (testMode && !input.fictitiousConfirmed) {
@@ -110,7 +115,7 @@ export function QuickVisitForm() {
   }
 
   return (
-    <form data-testid="quick-visit-form" className="min-w-0 rounded-2xl bg-white p-4 shadow-sm" onSubmit={form.handleSubmit(onSubmit)} autoComplete="off">
+    <form data-testid="quick-visit-form" className="min-w-0 rounded-2xl bg-white p-4 shadow-sm" onSubmit={form.handleSubmit(onSubmit, onInvalid)} autoComplete="off">
       <p className="mb-4 text-sm text-ink/70">Signed in as {session?.displayName}. Date, time, and your name are filled in for you. A closed door is not recorded as locked.</p>
       <Field label="Block number" htmlFor="blockNumber" error={form.formState.errors.blockNumber?.message}>
         <input id="blockNumber" className={controlClass} {...form.register("blockNumber")} />
@@ -152,7 +157,7 @@ export function QuickVisitForm() {
         </label>
       ) : null}
       {error ? (
-        <p className="mb-3 font-semibold text-banner" role="alert">
+        <p data-testid="form-error" className="mb-3 font-semibold text-banner" role="alert">
           {error}
         </p>
       ) : null}
