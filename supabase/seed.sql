@@ -48,6 +48,35 @@ insert into public.households (
   )
 on conflict (id) do nothing;
 
+-- DEMO-001 and DEMO-002 are inserted above without nextval. Move the sequence
+-- past the highest numeric suffix so the next profile does not collide.
+-- Does not rewind a sequence that is already further ahead. Safe to re-run.
+do $$
+declare
+  highest bigint;
+  already_issued bigint;
+begin
+  select coalesce(
+    max((regexp_match(household_reference, '([0-9]{1,18})$'))[1]::bigint),
+    0
+  )
+  into highest
+  from public.households
+  where household_reference ~ '[0-9]{1,18}$';
+
+  select case when is_called then last_value else last_value - 1 end
+  into already_issued
+  from public.household_ref_seq;
+
+  if greatest(already_issued, highest) > already_issued then
+    perform setval(
+      'public.household_ref_seq',
+      greatest(already_issued, highest),
+      true
+    );
+  end if;
+end $$;
+
 insert into public.household_assignments (household_id, assigned_user_id, assigned_by, access_scope, valid_from, assignment_status)
 values (
   '00000000-0000-4000-8000-000000000101',

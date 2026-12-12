@@ -25,8 +25,8 @@ Placeholder values such as `your-project` are treated as “not connected”, so
 1. Create a Supabase project for **testing**. Keep it separate from any future production project.
 2. In the SQL editor, run `supabase/migrations/202612110001_init.sql`.
 3. Run `supabase/migrations/202612110002_profile_submission.sql`.
-4. Run `supabase/migrations/202612120001_passcode_signin.sql`. This adds `app_settings.allow_passcode_signin` (default true). It does not store the passcode.
-5. Optional for local CLI users: `supabase/seed.sql` inserts fictitious staff accounts and sample households. It refuses to run when `app_settings.environment` is `production`.
+4. Run the remaining files in `supabase/migrations` in filename order. That includes `202612120001_optional_fictitious_confirmation.sql`, `202612120001_passcode_signin.sql` (`app_settings.allow_passcode_signin`, default true; the passcode is not stored), and `202612120002_guard_household_ref_seq.sql`. The last one moves `household_ref_seq` past references already stored on `households` and makes `submit_household_profile` skip a reference that is already taken. `fictitiousConfirmed` stays optional.
+5. Optional for local CLI users: `supabase/seed.sql` inserts fictitious staff accounts and sample households, then advances `household_ref_seq` past those references. It refuses to run when `app_settings.environment` is `production`.
 6. Confirm every table has Row Level Security enabled. The first migration does this.
 
 The Supabase CLI layout is the `supabase/migrations` folder. You can also paste the files into the SQL editor in order.

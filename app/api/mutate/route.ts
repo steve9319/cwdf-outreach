@@ -3,6 +3,7 @@ import { parseProfile, parseQuickVisit } from "@/lib/domain/validation";
 import { nowInSingapore } from "@/lib/domain/dates";
 import { isSupabaseConfigured } from "@/lib/config";
 import { loadAuthorizedState } from "@/lib/supabase/load-state";
+import { logDatabaseRpcError, mapDatabaseRpcError } from "@/lib/supabase/rpc-error";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -24,14 +25,14 @@ export async function POST(request: Request) {
     const parsed = parseQuickVisit(body.input);
     if (!parsed.ok) return Response.json({ ok: false, error: parsed.error, code: "validation" }, { status: 400 });
     const { data, error } = await supabase.rpc("submit_quick_visit", { payload: parsed.data });
-    if (error) return Response.json({ ok: false, error: "The visit could not be saved.", code: "validation" }, { status: 400 });
+    if (error) return databaseRpcFailure("submit_quick_visit", error, "The visit could not be saved.");
     return Response.json({ ok: true, data });
   }
   if (body.action === "profile") {
     const parsed = parseProfile(body.input);
     if (!parsed.ok) return Response.json({ ok: false, error: parsed.error, code: "validation" }, { status: 400 });
     const { data, error } = await supabase.rpc("submit_household_profile", { payload: parsed.data });
-    if (error) return Response.json({ ok: false, error: "The household profile could not be saved.", code: "validation" }, { status: 400 });
+    if (error) return databaseRpcFailure("submit_household_profile", error, "The household profile could not be saved.");
     return Response.json({ ok: true, data });
   }
   if (body.action === "export") {
@@ -81,4 +82,10 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, data: { id: input.id } });
   }
   return Response.json({ ok: false, error: "That action is not available through the connected database yet.", code: "validation" }, { status: 400 });
+}
+
+function databaseRpcFailure(rpc: "submit_quick_visit" | "submit_household_profile", error: { code?: string; message?: string; details?: string; hint?: string }, fallback: string) {
+  logDatabaseRpcError(rpc, error);
+  const mapped = mapDatabaseRpcError(error, fallback);
+  return Response.json(mapped.body, { status: mapped.status });
 }
