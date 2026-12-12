@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, type FieldErrors } from "react-hook-form";
 import { useOutreach } from "@/components/providers/outreach-provider";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -11,17 +11,17 @@ import { calculatedHouseholdSize, householdSizeWarning, spouseResides } from "@/
 import { resolveChildCountChange } from "@/lib/domain/children";
 import { nowInSingapore } from "@/lib/domain/dates";
 import { emptyProfile } from "@/lib/domain/form-defaults";
+import { PROFILE_STEPS as STEPS, profileValidationBanner } from "@/lib/domain/form-errors";
 import { agePhrase, ageStatusLabel, compositionLabel, doorStatusLabel, genderLabel, genderShort, housingLabel, visitOutcomeLabel } from "@/lib/domain/labels";
 import { profileSchema } from "@/lib/domain/validation";
 import type { AgeStatus, Gender, Member, ProfileInput } from "@/lib/domain/types";
 import { AGE_STATUSES, COMPOSITIONS, GENDERS, HOUSING_TYPES } from "@/lib/domain/types";
 
-const STEPS = ["Visit & Address", "Household", "Members", "Assistance", "Needs", "Review"] as const;
-
 export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
   const { submitProfile, testMode, view, handoff, setHandoff } = useOutreach();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [invalidStep, setInvalidStep] = useState<number | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [pendingCount, setPendingCount] = useState<number | null>(null);
@@ -67,7 +67,19 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
     setPendingCount(null);
   }
 
+  function onInvalid(errors: FieldErrors<ProfileInput>) {
+    const banner = profileValidationBanner(errors);
+    if (!banner) {
+      setInvalidStep(null);
+      setError("Check the earlier steps and try again.");
+      return;
+    }
+    setInvalidStep(banner.stepIndex);
+    setError(banner.banner);
+  }
+
   async function onSubmit(input: ProfileInput) {
+    setInvalidStep(null);
     if (testMode && !input.fictitiousConfirmed) {
       setError("Confirm that this submission uses fictitious information only.");
       setStep(5);
@@ -94,7 +106,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
   }
 
   return (
-    <form className="min-w-0 rounded-2xl bg-white p-4 shadow-sm" onSubmit={form.handleSubmit(onSubmit)} autoComplete="off">
+    <form className="min-w-0 rounded-2xl bg-white p-4 shadow-sm" onSubmit={form.handleSubmit(onSubmit, onInvalid)} autoComplete="off">
       <p className="text-sm font-semibold text-navy">
         Step {step + 1} of {STEPS.length}: {STEPS[step]}
       </p>
@@ -125,10 +137,10 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
               ))}
             </select>
           </Field>
-          <Field label="Visit date" htmlFor="visitDate">
+          <Field label="Visit date" htmlFor="visitDate" error={form.formState.errors.visitDate?.message}>
             <input id="visitDate" type="date" className={controlClass} {...form.register("visitDate")} />
           </Field>
-          <Field label="Visit time" htmlFor="visitTime">
+          <Field label="Visit time" htmlFor="visitTime" error={form.formState.errors.visitTime?.message}>
             <input id="visitTime" type="time" className={controlClass} {...form.register("visitTime")} />
           </Field>
           {mode === "event" ? (
@@ -143,7 +155,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
                   ))}
                 </select>
               </Field>
-              <Field label="Event name if it is not listed" htmlFor="adHocEventName">
+              <Field label="Event name if it is not listed" htmlFor="adHocEventName" error={form.formState.errors.adHocEventName?.message}>
                 <input id="adHocEventName" className={controlClass} {...form.register("adHocEventName")} />
               </Field>
               <Field label="Event location" htmlFor="eventLocation">
@@ -221,7 +233,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
               ))}
             </select>
           </Field>
-          <Field label="Reported household size" htmlFor="reportedHouseholdSize" hint="Optional if the full composition is unknown.">
+          <Field label="Reported household size" htmlFor="reportedHouseholdSize" hint="Optional if the full composition is unknown." error={form.formState.errors.reportedHouseholdSize?.message}>
             <input id="reportedHouseholdSize" inputMode="numeric" className={controlClass} {...form.register("reportedHouseholdSize")} />
           </Field>
         </>
@@ -249,7 +261,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
             {children.fields.map((field, index) => (
               <li key={field.id} className="rounded-xl border border-line p-3">
                 <p className="font-semibold">Child {index + 1}</p>
-                <Field label="Gender" htmlFor={`child-gender-${index}`}>
+                <Field label="Gender" htmlFor={`child-gender-${index}`} error={form.formState.errors.children?.[index]?.gender?.message}>
                   <select id={`child-gender-${index}`} className={controlClass} {...form.register(`children.${index}.gender`)}>
                     <option value="">Select</option>
                     {GENDERS.map((gender) => (
@@ -259,13 +271,13 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
                     ))}
                   </select>
                 </Field>
-                <Field label="Age in years" htmlFor={`child-years-${index}`}>
+                <Field label="Age in years" htmlFor={`child-years-${index}`} error={form.formState.errors.children?.[index]?.ageYears?.message}>
                   <input id={`child-years-${index}`} inputMode="numeric" className={controlClass} {...form.register(`children.${index}.ageYears`)} />
                 </Field>
-                <Field label="Age in months" htmlFor={`child-months-${index}`} hint="Only for infants under one year.">
+                <Field label="Age in months" htmlFor={`child-months-${index}`} hint="Only for infants under one year." error={form.formState.errors.children?.[index]?.ageMonths?.message}>
                   <input id={`child-months-${index}`} inputMode="numeric" className={controlClass} {...form.register(`children.${index}.ageMonths`)} />
                 </Field>
-                <Field label="Age certainty" htmlFor={`child-certainty-${index}`}>
+                <Field label="Age certainty" htmlFor={`child-certainty-${index}`} error={form.formState.errors.children?.[index]?.ageCertainty?.message}>
                   <select id={`child-certainty-${index}`} className={controlClass} {...form.register(`children.${index}.ageCertainty`)}>
                     <option value="exact">Exact</option>
                     <option value="approximate">Approximate</option>
@@ -297,7 +309,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
       ) : null}
       {step === 3 ? (
         <>
-          <Field label="Current assistance status" htmlFor="currentAssistanceStatus" hint="Unknown is not the same as no assistance.">
+          <Field label="Current assistance status" htmlFor="currentAssistanceStatus" hint="Unknown is not the same as no assistance." error={form.formState.errors.currentAssistanceStatus?.message}>
             <select id="currentAssistanceStatus" className={controlClass} {...form.register("currentAssistanceStatus")}>
               <option value="">Select</option>
               <option value="receiving">Receiving assistance</option>
@@ -308,7 +320,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </Field>
           {assistance.fields.map((field, index) => (
             <div key={field.id} className="mb-3 rounded-xl border border-line p-3">
-              <Field label="Assistance category" htmlFor={`assist-${index}`}>
+              <Field label="Assistance category" htmlFor={`assist-${index}`} error={form.formState.errors.assistanceRecords?.[index]?.categoryId?.message}>
                 <select id={`assist-${index}`} className={controlClass} {...form.register(`assistanceRecords.${index}.categoryId`)}>
                   <option value="">Select</option>
                   {view?.categories.map((category) => (
@@ -340,7 +352,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
       ) : null}
       {step === 4 ? (
         <>
-          <Field label="Additional assistance" htmlFor="additionalAssistanceStatus">
+          <Field label="Additional assistance" htmlFor="additionalAssistanceStatus" error={form.formState.errors.additionalAssistanceStatus?.message}>
             <select id="additionalAssistanceStatus" className={controlClass} {...form.register("additionalAssistanceStatus")}>
               <option value="">Select</option>
               <option value="needs_identified">Needs identified</option>
@@ -350,7 +362,7 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
           </Field>
           {needs.fields.map((field, index) => (
             <div key={field.id} className="mb-3 rounded-xl border border-line p-3">
-              <Field label="Need category" htmlFor={`need-${index}`}>
+              <Field label="Need category" htmlFor={`need-${index}`} error={form.formState.errors.needs?.[index]?.categoryId?.message}>
                 <select id={`need-${index}`} className={controlClass} {...form.register(`needs.${index}.categoryId`)}>
                   <option value="">Select</option>
                   {view?.categories.map((category) => (
@@ -387,10 +399,10 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
             <input type="checkbox" className="mt-1 h-5 w-5" {...form.register("followUp.enabled")} />
             Follow-up required
           </label>
-          <Field label="Follow-up description" htmlFor="followDescription">
+          <Field label="Follow-up description" htmlFor="followDescription" error={form.formState.errors.followUp?.description?.message}>
             <textarea id="followDescription" className={`${controlClass} min-h-24 py-3`} {...form.register("followUp.description")} />
           </Field>
-          <Field label="Target date" htmlFor="dueDate" hint="Optional.">
+          <Field label="Target date" htmlFor="dueDate" hint="Optional." error={form.formState.errors.followUp?.dueDate?.message}>
             <input id="dueDate" type="date" className={controlClass} {...form.register("followUp.dueDate")} />
           </Field>
         </>
@@ -428,7 +440,6 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
               I confirm this record is fictitious and that I am not entering real resident information.
             </label>
           ) : null}
-          {form.formState.errors.root?.message || error ? <p className="mb-3 font-semibold text-banner">{error}</p> : null}
         </>
       ) : null}
       {error && step !== 5 ? (
@@ -447,19 +458,41 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
             type="button"
             onClick={() => {
               if (step === 0 && (!values.blockNumber.trim() || !values.streetName.trim() || !values.unitNumber.trim())) {
+                setInvalidStep(null);
                 setError("Enter the block, street, and unit.");
                 return;
               }
               setError(null);
+              setInvalidStep(null);
               setStep((current) => current + 1);
             }}
           >
             Next
           </Button>
         ) : (
-          <Button type="submit" disabled={busy} aria-busy={busy}>
-            {busy ? "Saving…" : "Submit household profile"}
-          </Button>
+          <>
+            {error ? (
+              <div data-testid="form-error" role="alert" className="rounded-xl border-2 border-banner bg-white p-3">
+                <p className="font-semibold text-banner">{error}</p>
+                {invalidStep != null && invalidStep < step ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="mt-3"
+                    onClick={() => {
+                      setStep(invalidStep);
+                      requestAnimationFrame(() => document.getElementById("main")?.scrollIntoView({ block: "start" }));
+                    }}
+                  >
+                    Go to Step {invalidStep + 1}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+            <Button type="submit" disabled={busy} aria-busy={busy}>
+              {busy ? "Saving…" : "Submit household profile"}
+            </Button>
+          </>
         )}
       </div>
       <ConfirmDialog
@@ -486,7 +519,7 @@ function SpouseFields({ title, prefix, form }: { title: string; prefix: "husband
           ))}
         </select>
       </Field>
-      <Field label={`${title}'s age in years`} htmlFor={`${prefix}-years`}>
+      <Field label={`${title}'s age in years`} htmlFor={`${prefix}-years`} error={form.formState.errors[prefix]?.ageYears?.message}>
         <input id={`${prefix}-years`} inputMode="numeric" className={controlClass} {...form.register(`${prefix}.ageYears`)} />
       </Field>
     </div>
@@ -526,7 +559,7 @@ function OtherMembers({ form }: { form: ReturnType<typeof useForm<ProfileInput>>
               ))}
             </select>
           </Field>
-          <Field label="Age" htmlFor={`other-age-${index}`}>
+          <Field label="Age" htmlFor={`other-age-${index}`} error={form.formState.errors.others?.[index]?.ageYears?.message}>
             <input id={`other-age-${index}`} inputMode="numeric" className={controlClass} {...form.register(`others.${index}.ageYears`)} />
           </Field>
           <Button type="button" variant="outline" onClick={() => others.remove(index)}>
