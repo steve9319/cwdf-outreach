@@ -251,6 +251,19 @@ describe("outreach workflows", () => {
     expect(result.state.audit.at(-1)?.changedFieldNames.join(" ")).not.toContain("Changed Name");
   });
 
+  it("saves a profile when no data-collection notice was recorded", () => {
+    const before = state.notices.length;
+    const submitted = submitProfile(state, sessionFor(state, IDS.vera), profileInput({ idempotencyKey: "no-notice", noticeAcknowledgement: "" }), deps(18));
+    expect(submitted.ok).toBe(true);
+    if (!submitted.ok) return;
+    expect(submitted.data.queued).toBe(true);
+    expect(submitted.state.notices).toHaveLength(before);
+    const reviewed = reviewSubmission(submitted.state, sessionFor(state, IDS.admin), { submissionId: submitted.data.submissionId, decision: "verified" }, deps(19));
+    expect(reviewed.ok).toBe(true);
+    if (!reviewed.ok) return;
+    expect(reviewed.state.notices).toHaveLength(before);
+  });
+
   it("lets an administrator retrieve a submitted profile and keep prior rendered assistance", () => {
     const submitted = submitProfile(state, vera, profileInput({ idempotencyKey: "new-profile" }), deps(9));
     expect(submitted.ok).toBe(true);

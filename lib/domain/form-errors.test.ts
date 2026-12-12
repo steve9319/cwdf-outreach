@@ -42,7 +42,7 @@ function profile(over: Partial<ProfileInput> = {}): ProfileInput {
     rendered: [],
     classifications: { TT: "unknown", HH: "unknown", MMB: "unknown" },
     followUp: { enabled: false, description: "", priority: "routine", dueDate: "", categoryId: "" },
-    noticeAcknowledgement: "acknowledged",
+    noticeAcknowledgement: "",
     householdId: null,
     ...over,
   };
@@ -54,8 +54,8 @@ async function bannerFor(input: ProfileInput) {
 }
 
 describe("profile submit validation banner", () => {
-  it("accepts a complete household profile", async () => {
-    const result = await resolver(profile(), undefined, { fields: {}, shouldUseNativeValidation: false });
+  it("accepts a complete household profile without a notice acknowledgement", async () => {
+    const result = await resolver(profile({ noticeAcknowledgement: "" }), undefined, { fields: {}, shouldUseNativeValidation: false });
     expect(result.errors).toEqual({});
     expect(profileValidationBanner(result.errors)).toBeNull();
   });
@@ -137,12 +137,6 @@ describe("profile submit validation banner", () => {
         stepIndex: 4,
         stepName: "Needs",
         message: "Enter a valid target date.",
-      },
-      {
-        input: { noticeAcknowledgement: "" },
-        stepIndex: 5,
-        stepName: "Review",
-        message: "Record whether the data collection notice was acknowledged.",
       },
     ];
 

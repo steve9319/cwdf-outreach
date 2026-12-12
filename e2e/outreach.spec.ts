@@ -149,7 +149,8 @@ test("submit household profile explains an earlier-step error and can still save
   await page.getByLabel("Current assistance status").selectOption("receiving");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("Data collection notice").selectOption("acknowledged");
+  await expect(page.getByText("Step 6 of 6: Review")).toBeVisible();
+  await expect(page.getByLabel("Data collection notice")).toHaveCount(0);
   await page.getByRole("checkbox", { name: /fictitious/i }).check();
   await page.getByRole("button", { name: "Submit household profile" }).click();
 

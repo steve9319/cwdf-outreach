@@ -409,18 +409,6 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
       ) : null}
       {step === 5 ? (
         <>
-          <div className="mb-4 rounded-xl bg-paper p-3 text-sm">
-            <p className="font-semibold">{view?.settings.noticeVersion}</p>
-            <p className="mt-2 whitespace-pre-wrap">{view?.settings.noticeText}</p>
-          </div>
-          <Field label="Data collection notice" htmlFor="noticeAcknowledgement" error={form.formState.errors.noticeAcknowledgement?.message}>
-            <select id="noticeAcknowledgement" className={controlClass} {...form.register("noticeAcknowledgement")}>
-              <option value="">Select</option>
-              <option value="acknowledged">Acknowledged</option>
-              <option value="declined">Declined to provide information</option>
-              <option value="not_recorded">Not recorded</option>
-            </select>
-          </Field>
           <div className="mb-4 grid gap-2 text-sm">
             {(["TT", "HH", "MMB"] as const).map((type) => (
               <Field key={type} label={`${view?.settings.classificationDefinitions[type].label ?? type} — definition to be confirmed`} htmlFor={type}>
