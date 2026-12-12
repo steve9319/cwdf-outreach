@@ -253,7 +253,7 @@ describe("outreach workflows", () => {
 
   it("saves a profile when no data-collection notice was recorded", () => {
     const before = state.notices.length;
-    const submitted = submitProfile(state, sessionFor(state, IDS.vera), profileInput({ idempotencyKey: "no-notice", noticeAcknowledgement: "" }), deps(18));
+    const submitted = submitProfile(state, sessionFor(state, IDS.vera), profileInput({ idempotencyKey: "no-notice", noticeAcknowledgement: "", fictitiousConfirmed: false }), deps(18));
     expect(submitted.ok).toBe(true);
     if (!submitted.ok) return;
     expect(submitted.data.queued).toBe(true);
@@ -279,12 +279,12 @@ describe("outreach workflows", () => {
     expect(review.state.rendered.filter((item) => item.householdId === householdId(28))).toHaveLength(renderedBefore);
   });
 
-  it("rejects NRIC numbers and missing fictitious confirmation", () => {
+  it("rejects NRIC numbers and accepts a visit without a fictitious confirmation", () => {
     expect(containsProhibitedIdentifier("S1234567A")).toBe(true);
     const nric = submitQuickVisit(state, vera, quickInput({ remarks: "Resident S1234567A", idempotencyKey: "nric" }), deps(11));
     expect(nric.ok).toBe(false);
-    const unconfirmed = submitQuickVisit(state, vera, quickInput({ fictitiousConfirmed: false, idempotencyKey: "confirm" }), deps(12));
-    expect(unconfirmed.ok).toBe(false);
+    const unconfirmed = submitQuickVisit(state, vera, quickInput({ fictitiousConfirmed: false, idempotencyKey: "confirm-1" }), deps(12));
+    expect(unconfirmed.ok).toBe(true);
   });
 
   it("merges duplicate households without dropping visits and can reset fictitious data", () => {

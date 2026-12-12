@@ -18,7 +18,7 @@ import type { AgeStatus, Gender, Member, ProfileInput } from "@/lib/domain/types
 import { AGE_STATUSES, COMPOSITIONS, GENDERS, HOUSING_TYPES } from "@/lib/domain/types";
 
 export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
-  const { submitProfile, testMode, view, handoff, setHandoff } = useOutreach();
+  const { submitProfile, view, handoff, setHandoff } = useOutreach();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [invalidStep, setInvalidStep] = useState<number | null>(null);
@@ -80,11 +80,6 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
 
   async function onSubmit(input: ProfileInput) {
     setInvalidStep(null);
-    if (testMode && !input.fictitiousConfirmed) {
-      setError("Confirm that this submission uses fictitious information only.");
-      setStep(5);
-      return;
-    }
     setBusy(true);
     setError(null);
     const result = await submitProfile({ ...input, mode });
@@ -422,12 +417,6 @@ export function ProfileWizard({ mode }: { mode: ProfileInput["mode"] }) {
               </Field>
             ))}
           </div>
-          {testMode ? (
-            <label className="mb-4 flex min-h-12 items-start gap-3 font-semibold">
-              <input type="checkbox" className="mt-1 h-5 w-5" {...form.register("fictitiousConfirmed")} />
-              I confirm this record is fictitious and that I am not entering real resident information.
-            </label>
-          ) : null}
         </>
       ) : null}
       {error && step !== 5 ? (

@@ -17,7 +17,7 @@ import { DOOR_STATUSES, VISIT_OUTCOMES } from "@/lib/domain/types";
 
 export function QuickVisitForm() {
   const router = useRouter();
-  const { submitQuickVisit, setHandoff, testMode, session } = useOutreach();
+  const { submitQuickVisit, setHandoff, session } = useOutreach();
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,10 +49,6 @@ export function QuickVisitForm() {
   }
 
   async function onSubmit(input: QuickVisitInput) {
-    if (testMode && !input.fictitiousConfirmed) {
-      setError("Confirm that this submission uses fictitious information only.");
-      return;
-    }
     setBusy(true);
     setError(null);
     const result = await submitQuickVisit(input);
@@ -150,12 +146,6 @@ export function QuickVisitForm() {
       <Field label="Remarks" htmlFor="remarks" hint="Optional. Do not record NRIC numbers or dates of birth." error={form.formState.errors.remarks?.message}>
         <textarea id="remarks" className={`${controlClass} min-h-28 py-3`} {...form.register("remarks")} />
       </Field>
-      {testMode ? (
-        <label className="mb-4 flex min-h-12 items-start gap-3 text-base font-semibold">
-          <input type="checkbox" className="mt-1 h-5 w-5" {...form.register("fictitiousConfirmed")} />
-          I confirm this record is fictitious and that I am not entering real resident information.
-        </label>
-      ) : null}
       {error ? (
         <p data-testid="form-error" className="mb-3 font-semibold text-banner" role="alert">
           {error}

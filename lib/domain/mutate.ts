@@ -85,13 +85,6 @@ function gate(state: AppState, session: Session, roles: Role[]): DomainError | n
   return null;
 }
 
-function requireTestConfirmation(state: AppState, confirmed: boolean): DomainError | null {
-  if (state.settings.environment !== "production" && !confirmed) {
-    return fail(state, "confirmation_required", "Confirm that this submission uses fictitious information only.");
-  }
-  return null;
-}
-
 function audit(state: AppState, nextId: () => string, session: Session, deps: MutationDeps, action: string, entityType: string, entityId: string | null, fields: string[]): AppState {
   return {
     ...state,
@@ -389,8 +382,6 @@ export function submitQuickVisit(state: AppState, session: Session, input: unkno
   if (denied) return denied;
   const parsed = parseQuickVisit(input);
   if (!parsed.ok) return fail(state, "validation", parsed.error);
-  const confirmation = requireTestConfirmation(state, parsed.data.fictitiousConfirmed);
-  if (confirmation) return confirmation;
   const existing = state.idempotency.find((item) => item.userId === session.userId && item.key === parsed.data.idempotencyKey);
   if (existing) {
     const visit = state.visits.find((item) => item.id === existing.visitId);
@@ -465,8 +456,6 @@ export function submitProfile(state: AppState, session: Session, input: unknown,
   if (denied) return denied;
   const parsed = parseProfile(input);
   if (!parsed.ok) return fail(state, "validation", parsed.error);
-  const confirmation = requireTestConfirmation(state, parsed.data.fictitiousConfirmed);
-  if (confirmation) return confirmation;
   const existing = state.idempotency.find((item) => item.userId === session.userId && item.key === parsed.data.idempotencyKey);
   if (existing) {
     return {

@@ -22,7 +22,7 @@ test("volunteer records a quick visit without horizontal scrolling", async ({ pa
   await page.getByLabel("Unit number").fill("01-01");
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await page.getByRole("button", { name: "No response", exact: true }).click();
-  await page.getByRole("checkbox", { name: /fictitious/i }).check();
+  await expect(page.getByRole("checkbox", { name: /fictitious/i })).toHaveCount(0);
   const scroll = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -151,7 +151,7 @@ test("submit household profile explains an earlier-step error and can still save
   await page.getByRole("button", { name: "Next" }).click();
   await expect(page.getByText("Step 6 of 6: Review")).toBeVisible();
   await expect(page.getByLabel("Data collection notice")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: /fictitious/i }).check();
+  await expect(page.getByRole("checkbox", { name: /fictitious/i })).toHaveCount(0);
   await page.getByRole("button", { name: "Submit household profile" }).click();
 
   const alert = page.getByTestId("form-error");
