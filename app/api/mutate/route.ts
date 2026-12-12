@@ -46,6 +46,33 @@ export async function POST(request: Request) {
     });
     return Response.json({ ok: true, data: { sheets: result.data.sheets, recordCount: result.data.recordCount } });
   }
+  if (body.action === "settings") {
+    const input = body.input as { allowPasscodeSignIn?: unknown } | null;
+    const keys = input && typeof input === "object" ? Object.keys(input) : [];
+    if (keys.length === 1 && keys[0] === "allowPasscodeSignIn" && typeof input?.allowPasscodeSignIn === "boolean") {
+      if (loaded.session.role !== "administrator") {
+        return Response.json({ ok: false, error: "You do not have permission to do that.", code: "forbidden" }, { status: 403 });
+      }
+      const { error } = await supabase
+        .from("app_settings")
+        .update({ allow_passcode_signin: input.allowPasscodeSignIn, updated_at: new Date().toISOString() })
+        .eq("id", 1);
+      if (error) {
+        return Response.json(
+          { ok: false, error: "The sign-in setting could not be saved. Apply the latest database migration and try again.", code: "validation" },
+          { status: 400 },
+        );
+      }
+      await supabase.from("audit_logs").insert({
+        user_id: loaded.session.userId,
+        action: "update",
+        entity_type: "app_settings",
+        changed_field_names: ["allow_passcode_signin"],
+        request_reference: crypto.randomUUID(),
+      });
+      return Response.json({ ok: true, data: { updated: true } });
+    }
+  }
   if (body.action === "follow_up") {
     const input = body.input as { id: string; status: string; outcome: string; remarks: string; assignedTo: string | null; dueDate: string | null };
     if (loaded.session.role === "volunteer") return Response.json({ ok: false, error: "You do not have permission to do that.", code: "forbidden" }, { status: 403 });

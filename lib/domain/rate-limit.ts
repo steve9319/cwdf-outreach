@@ -15,6 +15,12 @@ export function rateLimit(key: string, limit: number, windowMs: number, now = Da
   return { ok: true, retryAfterSeconds: 0 };
 }
 
+export function rateLimitExceeded(key: string, limit: number, now = Date.now()): boolean {
+  const current = buckets.get(key);
+  if (!current || current.resetAt <= now) return false;
+  return current.count >= limit;
+}
+
 export function resetRateLimits(): void {
   buckets.clear();
 }

@@ -58,6 +58,7 @@ type OutreachContextValue = {
   signOut: () => Promise<void>;
   requestOtp: (email: string) => Promise<SimpleResult>;
   verifyOtp: (email: string, token: string) => Promise<SimpleResult>;
+  signInWithPasscode: (role: Role, passcode: string) => Promise<SimpleResult>;
   submitQuickVisit: (input: QuickVisitInput) => Promise<SimpleResult<QuickConfirmation>>;
   submitProfile: (input: ProfileInput) => Promise<SimpleResult<ProfileConfirmation>>;
   reviewSubmission: (submissionId: string, decision: "verified" | "rejected") => Promise<SimpleResult>;
@@ -103,7 +104,14 @@ export function OutreachProvider({ mode, children }: { mode: DeploymentMode; chi
   const [databaseEnvironment, setDatabaseEnvironment] = useState<"test" | "production" | null>(mode === "demo" ? "test" : null);
   const currentUser = state?.users.find((item) => item.id === session?.userId);
   const activeSession: Session | null = session && currentUser
-    ? { userId: currentUser.id, role: currentUser.role, displayName: currentUser.displayName, email: currentUser.email, accountStatus: currentUser.accountStatus }
+    ? {
+        userId: currentUser.id,
+        role: currentUser.role,
+        displayName: currentUser.displayName,
+        email: currentUser.email,
+        accountStatus: currentUser.accountStatus,
+        ...(session.passcodeTestAccount ? { passcodeTestAccount: true } : {}),
+      }
     : session;
 
   useEffect(() => {
@@ -207,6 +215,21 @@ export function OutreachProvider({ mode, children }: { mode: DeploymentMode; chi
         setSession(body.session);
         setState(body.state);
         if (!body.session) return { ok: false, error: "Sign-in did not match an invited account." };
+        return { ok: true };
+      },
+      signInWithPasscode: async (role, passcode) => {
+        const response = await fetch("/api/auth/passcode", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ role, passcode }),
+        });
+        const result = (await response.json()) as SimpleResult;
+        if (!result.ok) return result;
+        const refreshed = await fetch("/api/bootstrap");
+        const body = (await refreshed.json()) as { session: Session | null; state: AppState | null };
+        setSession(body.session);
+        setState(body.state);
+        if (!body.session) return { ok: false, error: "Sign-in did not match a test account." };
         return { ok: true };
       },
       submitQuickVisit: (input) => (useRemote ? remote<QuickConfirmation>("quick_visit", input) : Promise.resolve(commit((current, actor, context) => submitQuickVisit(current, actor, input, context)))),

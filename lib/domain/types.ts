@@ -173,6 +173,8 @@ export type Session = {
   displayName: string;
   email: string;
   accountStatus: AccountStatus;
+  /** Set for the dedicated test-passcode accounts. Invited accounts omit it. */
+  passcodeTestAccount?: boolean;
 };
 
 export type Block = {
@@ -450,6 +452,7 @@ export type Settings = {
   noticeText: string;
   referencePrefix: string;
   requireAdminMfa: boolean;
+  allowPasscodeSignIn: boolean;
   raceReportingEnabled: boolean;
   classificationDefinitions: Record<ClassificationType, ClassificationDefinition>;
   priorityLabels: Record<Priority, string>;

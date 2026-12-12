@@ -102,6 +102,7 @@ function settings(): Settings {
     noticeText: NOTICE,
     referencePrefix: "DEMO",
     requireAdminMfa: true,
+    allowPasscodeSignIn: true,
     raceReportingEnabled: false,
     classificationDefinitions: {
       TT: { label: "TT", description: "Definition to be confirmed by CDWF. Do not assume a meaning, and do not treat TT, HH, and MMB as mutually exclusive." },
