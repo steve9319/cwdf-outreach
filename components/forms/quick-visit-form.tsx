@@ -3,12 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { useOutreach } from "@/components/providers/outreach-provider";
 import { ChoiceGroup, controlClass, Field } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { nowInSingapore } from "@/lib/domain/dates";
 import { emptyQuickVisit } from "@/lib/domain/form-defaults";
+import { firstFieldError } from "@/lib/domain/form-errors";
 import { doorStatusLabel, visitOutcomeLabel } from "@/lib/domain/labels";
 import { quickVisitSchema } from "@/lib/domain/validation";
 import type { DoorStatus, QuickVisitInput, VisitOutcome } from "@/lib/domain/types";
@@ -16,7 +17,7 @@ import { DOOR_STATUSES, VISIT_OUTCOMES } from "@/lib/domain/types";
 
 export function QuickVisitForm() {
   const router = useRouter();
-  const { submitQuickVisit, setHandoff, testMode, session } = useOutreach();
+  const { submitQuickVisit, setHandoff, session } = useOutreach();
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,11 +44,11 @@ export function QuickVisitForm() {
     return () => window.removeEventListener("beforeunload", onLeave);
   }, [form.formState.isDirty]);
 
+  function onInvalid(errors: FieldErrors<QuickVisitInput>) {
+    setError(firstFieldError(errors)?.message ?? "Check the visit form and try again.");
+  }
+
   async function onSubmit(input: QuickVisitInput) {
-    if (testMode && !input.fictitiousConfirmed) {
-      setError("Confirm that this submission uses fictitious information only.");
-      return;
-    }
     setBusy(true);
     setError(null);
     const result = await submitQuickVisit(input);
@@ -110,7 +111,7 @@ export function QuickVisitForm() {
   }
 
   return (
-    <form data-testid="quick-visit-form" className="min-w-0 rounded-2xl bg-white p-4 shadow-sm" onSubmit={form.handleSubmit(onSubmit)} autoComplete="off">
+    <form data-testid="quick-visit-form" className="min-w-0 rounded-2xl bg-white p-4 shadow-sm" onSubmit={form.handleSubmit(onSubmit, onInvalid)} autoComplete="off">
       <p className="mb-4 text-sm text-ink/70">Signed in as {session?.displayName}. Date, time, and your name are filled in for you. A closed door is not recorded as locked.</p>
       <Field label="Block number" htmlFor="blockNumber" error={form.formState.errors.blockNumber?.message}>
         <input id="blockNumber" className={controlClass} {...form.register("blockNumber")} />
@@ -145,14 +146,8 @@ export function QuickVisitForm() {
       <Field label="Remarks" htmlFor="remarks" hint="Optional. Do not record NRIC numbers or dates of birth." error={form.formState.errors.remarks?.message}>
         <textarea id="remarks" className={`${controlClass} min-h-28 py-3`} {...form.register("remarks")} />
       </Field>
-      {testMode ? (
-        <label className="mb-4 flex min-h-12 items-start gap-3 text-base font-semibold">
-          <input type="checkbox" className="mt-1 h-5 w-5" {...form.register("fictitiousConfirmed")} />
-          I confirm this record is fictitious and that I am not entering real resident information.
-        </label>
-      ) : null}
       {error ? (
-        <p className="mb-3 font-semibold text-banner" role="alert">
+        <p data-testid="form-error" className="mb-3 font-semibold text-banner" role="alert">
           {error}
         </p>
       ) : null}

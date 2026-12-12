@@ -28,9 +28,9 @@ export function LandingPage({ passcodeSignInOffered }: { passcodeSignInOffered: 
   const { mode, testMode, loading, session, signInDemo } = useOutreach();
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-paper pt-[env(safe-area-inset-top)]">
       <Banners mode={mode} testMode={testMode} />
-      <main className="mx-auto max-w-xl px-4 py-8">
+      <main className="mx-auto max-w-xl px-4 pt-8 pb-[calc(7rem+env(safe-area-inset-bottom))]">
         <p className="text-sm font-semibold uppercase tracking-wide text-leaf">Community welfare</p>
         <h1 className="mt-1 text-4xl font-bold text-navy">CDWF Outreach</h1>
         <p className="mt-3 text-lg">Record household visits, assistance, and follow-ups. Built for volunteers using a phone.</p>

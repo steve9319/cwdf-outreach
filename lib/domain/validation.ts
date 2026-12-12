@@ -227,9 +227,6 @@ export const profileSchema = z
     if (value.followUp.dueDate && !isIsoDate(value.followUp.dueDate)) {
       ctx.addIssue({ code: "custom", message: "Enter a valid target date.", path: ["followUp", "dueDate"] });
     }
-    if (!value.noticeAcknowledgement) {
-      ctx.addIssue({ code: "custom", message: "Record whether the data collection notice was acknowledged.", path: ["noticeAcknowledgement"] });
-    }
     const texts = [
       value.contactName,
       value.contactNumber,

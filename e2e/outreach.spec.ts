@@ -22,7 +22,7 @@ test("volunteer records a quick visit without horizontal scrolling", async ({ pa
   await page.getByLabel("Unit number").fill("01-01");
   await page.getByRole("button", { name: "Open", exact: true }).click();
   await page.getByRole("button", { name: "No response", exact: true }).click();
-  await page.getByRole("checkbox", { name: /fictitious/i }).check();
+  await expect(page.getByRole("checkbox", { name: /fictitious/i })).toHaveCount(0);
   const scroll = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -133,6 +133,69 @@ test("admin WhatsApp summary omits the resident name", async ({ page }) => {
   await expect(summary).not.toContainText("Mdm Demo Tan");
   await expect(summary).not.toContainText("02-15");
   await expect(summary).not.toContainText("61110001");
+});
+
+test("submit household profile explains an earlier-step error and can still save", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+  await page.goto("/households/new");
+  await expect(page.locator("#visitDate")).not.toHaveValue("");
+  await page.getByLabel("Block number").fill("101");
+  await page.getByLabel("Street name").fill("Fictitious Crescent");
+  await page.getByLabel("Unit number").fill("12-34");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Current assistance status").selectOption("receiving");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText("Step 6 of 6: Review")).toBeVisible();
+  await expect(page.getByLabel("Data collection notice")).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: /fictitious/i })).toHaveCount(0);
+  await page.getByRole("button", { name: "Submit household profile" }).click();
+
+  const alert = page.getByTestId("form-error");
+  const submit = page.getByRole("button", { name: "Submit household profile" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveAttribute("role", "alert");
+  await expect(alert).toContainText("Step 4 (Assistance)");
+  await expect(alert).toContainText("Add at least one assistance record, or change the assistance status.");
+  const alertBox = await alert.boundingBox();
+  const submitBox = await submit.boundingBox();
+  expect(alertBox).not.toBeNull();
+  expect(submitBox).not.toBeNull();
+  expect(alertBox!.y + alertBox!.height).toBeLessThanOrEqual(submitBox!.y + 1);
+
+  await alert.getByRole("button", { name: "Go to Step 4" }).click();
+  await expect(page.getByText("Step 4 of 6: Assistance")).toBeVisible();
+  await expect(page.getByLabel("Current assistance status")).toHaveValue("receiving");
+  await expect(page.getByText("Add at least one assistance record, or change the assistance status.", { exact: true })).toBeVisible();
+
+  await page.getByLabel("Current assistance status").selectOption("no_current_assistance");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Submit household profile" }).click();
+  await expect(page.getByRole("heading", { name: "Record saved" })).toBeVisible();
+});
+
+test("quick visit explains a validation error instead of failing silently", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+  await page.goto("/visits/quick");
+  await page.getByRole("button", { name: "Save visit" }).click();
+  const alert = page.getByTestId("form-error");
+  await expect(alert).toBeVisible();
+  await expect(alert).toHaveAttribute("role", "alert");
+  await expect(alert).toContainText("Enter the block number.");
+});
+
+test("page content keeps bottom actions above the mobile browser toolbar", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.getByTestId("demo-volunteer").click();
+  await page.goto("/households/new");
+  const padding = await page.locator("#main").evaluate((element) => Number.parseFloat(getComputedStyle(element).paddingBottom));
+  const expected = testInfo.project.name === "desktop" ? 112 : 126;
+  expect(padding).toBeGreaterThanOrEqual(expected - 1);
 });
 
 test("desktop search shows a table", async ({ page }, testInfo) => {
