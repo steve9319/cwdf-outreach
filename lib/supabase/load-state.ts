@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isPasscodeTestEmail } from "@/lib/domain/passcode-auth";
 import { createSeedState } from "@/lib/demo/seed";
 import type { AppState, Profile, Session } from "@/lib/domain/types";
 
@@ -20,12 +21,14 @@ export async function loadAuthorizedState(supabase: SupabaseClient): Promise<{ s
   const { data: profileRow, error: profileError } = await supabase.from("profiles").select("*").eq("auth_user_id", authData.user.id).maybeSingle();
   if (profileError) return { session: null, state: null, environment: null, error: "The profile could not be read." };
   if (!profileRow || profileRow.account_status === "deactivated") return { session: null, state: null, environment: null };
+  const passcodeTestAccount = isPasscodeTestEmail(String(profileRow.email ?? "")) || authData.user.app_metadata?.cdwf_passcode_test === true;
   const session: Session = {
     userId: profileRow.id,
     role: profileRow.role,
     displayName: profileRow.display_name,
     email: profileRow.email,
     accountStatus: profileRow.account_status,
+    ...(passcodeTestAccount ? { passcodeTestAccount: true } : {}),
   };
   const [users, blocks, units, households, members, visits, submissions, events, categories, assistance, needs, rendered, followUps, history, assignments, scopes, classifications, notices, audit, invitations, settingsRow] = await Promise.all([
     supabase.from("profiles").select("*"),
@@ -64,6 +67,7 @@ export async function loadAuthorizedState(supabase: SupabaseClient): Promise<{ s
         noticeText: text(settingsRow.data, "notice_text"),
         referencePrefix: text(settingsRow.data, "reference_prefix") || "HH",
         requireAdminMfa: Boolean(settingsRow.data.require_admin_mfa),
+        allowPasscodeSignIn: settingsRow.data.allow_passcode_signin == null ? base.settings.allowPasscodeSignIn : Boolean(settingsRow.data.allow_passcode_signin),
         raceReportingEnabled: Boolean(settingsRow.data.race_reporting_enabled),
         classificationDefinitions: settingsRow.data.classification_definitions ?? base.settings.classificationDefinitions,
         priorityLabels: settingsRow.data.priority_labels ?? base.settings.priorityLabels,

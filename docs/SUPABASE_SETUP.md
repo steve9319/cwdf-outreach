@@ -16,6 +16,7 @@ Set these in Vercel (or `.env.local` for local development). Copy the names from
 | `SUPABASE_DB_URL` | Migrations only | Postgres URI from the Supabase dashboard. The Next.js app does not use it at runtime. |
 | `NEXT_PUBLIC_APP_URL` | Public | Site URL, for example `https://cdwf-outreach.vercel.app` |
 | `NEXT_PUBLIC_CDWF_ENVIRONMENT` | Public | `test` (default) or `production`. Production also requires `app_settings.environment = 'production'`. |
+| `TEST_SIGNIN_PASSCODE` | Server only | Shared passcode for test evaluation sign-in. Never prefix it with `NEXT_PUBLIC`. Leave it empty to hide and reject passcode sign-in. Do not set it on a production deployment. |
 
 Placeholder values such as `your-project` are treated as “not connected”, so the fictitious demo stays on.
 
@@ -24,8 +25,9 @@ Placeholder values such as `your-project` are treated as “not connected”, so
 1. Create a Supabase project for **testing**. Keep it separate from any future production project.
 2. In the SQL editor, run `supabase/migrations/202612110001_init.sql`.
 3. Run `supabase/migrations/202612110002_profile_submission.sql`.
-4. Optional for local CLI users: `supabase/seed.sql` inserts fictitious staff accounts and sample households. It refuses to run when `app_settings.environment` is `production`.
-5. Confirm every table has Row Level Security enabled. The first migration does this.
+4. Run `supabase/migrations/202612120001_passcode_signin.sql`. This adds `app_settings.allow_passcode_signin` (default true). It does not store the passcode.
+5. Optional for local CLI users: `supabase/seed.sql` inserts fictitious staff accounts and sample households. It refuses to run when `app_settings.environment` is `production`.
+6. Confirm every table has Row Level Security enabled. The first migration does this.
 
 The Supabase CLI layout is the `supabase/migrations` folder. You can also paste the files into the SQL editor in order.
 
@@ -38,6 +40,17 @@ In Authentication → Providers, enable email. Use magic links or email codes.
 - Add redirect URL `{NEXT_PUBLIC_APP_URL}/auth/callback`.
 - Set the JWT expiry to about one hour and enable refresh-token rotation.
 - For administrators, enable TOTP MFA. `app_settings.require_admin_mfa` defaults to true. Enrolment uses Supabase Auth when the project is connected. The demo banner explains that MFA is not active until then.
+- Dedicated test-passcode administrators (`passcode-admin@cdwf.test`) are not sent through TOTP enrolment while the deployment is still a test, so evaluation is not blocked. Invited administrator accounts, and every administrator in production, still follow the MFA requirement. If the Auth project uses a hook that rejects every user without a factor, exempt users whose `app_metadata.cdwf_passcode_test` is true.
+
+## Test passcode sign-in
+
+Use this only on a test project. It sits beside email invitations. Fictitious Demo Mode is unchanged when Supabase is not connected.
+
+1. Apply `supabase/migrations/202612120001_passcode_signin.sql` on the test database.
+2. In Vercel, set `TEST_SIGNIN_PASSCODE` on the **test** deployment only. It is a server variable. Do not use the `NEXT_PUBLIC_` prefix. Redeploy so the server process picks it up.
+3. Sign in as an administrator. Open Administration → Settings. Choose **Email invitation + Test passcode** or **Email invitation only**. Saving writes `allow_passcode_signin` and an audit row. The default after the migration is on.
+4. Open the sign-in page. When the deployment is a test, the variable is set, and the switch is on, the card shows **Email invitation** and **Test passcode**. Pick Volunteer, Coordinator, or Administrator, enter the passcode, and sign in. The server creates a real Supabase Auth session for `passcode-volunteer@cdwf.test`, `passcode-coordinator@cdwf.test`, or `passcode-admin@cdwf.test`. The coordinator is given block scope for the seeded fictitious blocks (Fictitious Crescent 101 and 102, and Sample Avenue 215) when those blocks exist.
+5. Leave `TEST_SIGNIN_PASSCODE` unset on production. Passcode sign-in stays hidden and the API returns 403 when `NEXT_PUBLIC_CDWF_ENVIRONMENT` is `production`, when `app_settings.environment` is `production`, or when the variable is empty, even if `allow_passcode_signin` is true.
 
 ## First administrator
 

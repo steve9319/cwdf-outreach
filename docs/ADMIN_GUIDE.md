@@ -35,6 +35,8 @@ Volunteers have no export action, and the export API refuses them.
 
 Administrators can manage users, invitations, blocks, units, events, assistance categories, the TT / HH / MMB labels, age thresholds, the data-collection notice, retention numbers, and fictitious-data reset.
 
+Administration → Settings also chooses the sign-in method: **Email invitation only**, or **Email invitation + Test passcode**. The second option is offered on the sign-in page only in a test deployment that has `TEST_SIGNIN_PASSCODE` set on the server. The change is written to the audit log. Production rejects passcode sign-in even if the switch is left on.
+
 TT, HH, and MMB do not have confirmed definitions. The defaults say so. They are not treated as mutually exclusive. Allowed answers remain Yes, No, Unknown, and Not applicable.
 
 Resetting fictitious data asks you to type `RESET FICTITIOUS DATA`. The database function refuses this when the environment is production or reset is disabled.

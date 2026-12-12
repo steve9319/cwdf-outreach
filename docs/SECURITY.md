@@ -25,6 +25,8 @@ Supabase submissions use security-definer functions so a volunteer insert does n
 
 The anon key is public by design. The service-role key is read only on the server. Sessions use Supabase cookies, refreshed in `proxy.ts`. Invitation checks run before a sign-in code is sent, with an in-memory rate limit and an optional database limiter. Administrators are expected to enrol TOTP when Auth is connected.
 
+A shared test passcode is optional and server-only (`TEST_SIGNIN_PASSCODE`). It is never sent to the browser. The sign-in page shows it only when the deployment is a test, the variable is set, and `app_settings.allow_passcode_signin` is true. The API compares the passcode with a constant-time digest check, rate-limits failed attempts, and returns 403 when the public environment is production, the database environment is production, or the variable is empty. A success creates a Supabase Auth session for a dedicated test account. Those test administrators skip TOTP enrolment in a test deployment. Invited administrators and production do not.
+
 HTTPS is provided by Vercel. Security headers include a content security policy, `X-Frame-Options: DENY`, `nosniff`, a strict referrer policy, and a locked-down permissions policy. There is no analytics or advertising script. Production CSP does not include `unsafe-eval`. `unsafe-inline` remains because the Next.js runtime injects inline bootstrap scripts. Tightening that with nonces is a production follow-up.
 
 ## Input and export

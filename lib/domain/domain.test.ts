@@ -124,6 +124,7 @@ describe("seed and configuration", () => {
     expect(state.households.filter((item) => item.residentialUnitId === state.households.find((household) => household.householdReference === "DEMO-020")?.residentialUnitId)).toHaveLength(2);
     expect(state.visits.filter((visit) => visit.householdId === householdId(13))).toHaveLength(3);
     expect(state.settings.environment).toBe("test");
+    expect(state.settings.allowPasscodeSignIn).toBe(true);
     expect(state.settings.classificationDefinitions.TT.description).toMatch(/confirmed by CDWF/i);
   });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Guard } from "@/components/shell";
 import { useOutreach } from "@/components/providers/outreach-provider";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ const links = [
   ["/admin/events", "Outreach events"],
   ["/admin/categories", "Assistance categories"],
   ["/admin/classifications", "TT, HH, and MMB"],
-  ["/admin/settings", "Thresholds, notice, and retention"],
+  ["/admin/settings", "Sign-in, thresholds, and retention"],
   ["/admin/audit", "Audit log"],
   ["/admin/export", "Export"],
   ["/admin/merge", "Merge duplicate households"],
@@ -26,6 +26,7 @@ const links = [
 ];
 
 export function AdminHome() {
+  const { session } = useOutreach();
   return (
     <Guard allow={(role) => can(role, "manageUsers")}>
       <h1 className="mb-4 text-3xl font-bold text-navy">Administration</h1>
@@ -34,7 +35,11 @@ export function AdminHome() {
           <Link key={href} href={href} className="min-h-14 rounded-2xl bg-white px-4 py-4 font-semibold text-navy shadow-sm">{label}</Link>
         ))}
       </div>
-      <p className="mt-4 text-sm">MFA enrolment for administrators is enforced when Supabase Auth is connected. This demo session does not collect a second factor because no authentication provider is configured.</p>
+      {session?.passcodeTestAccount ? (
+        <p className="mt-4 text-sm">You are signed in with the shared test passcode. TOTP enrolment is not required for this test account while the deployment is a test. Invited administrator accounts still follow the MFA requirement.</p>
+      ) : (
+        <p className="mt-4 text-sm">MFA enrolment for administrators is enforced when Supabase Auth is connected. This demo session does not collect a second factor because no authentication provider is configured.</p>
+      )}
     </Guard>
   );
 }
@@ -212,10 +217,45 @@ export function ClassificationsScreen() {
 export function SettingsScreen() {
   const { view, updateSettings, resetFictitiousData, mode } = useOutreach();
   const [message, setMessage] = useState<string | null>(null);
+  const [signInMessage, setSignInMessage] = useState<string | null>(null);
+  const signInStatus = useRef<HTMLParagraphElement>(null);
   const settings = view?.settings;
+  useEffect(() => {
+    if (signInMessage) signInStatus.current?.scrollIntoView({ block: "nearest" });
+  }, [signInMessage]);
   return (
     <Guard allow={(role) => can(role, "manageConfig")}>
       <h1 className="mb-4 text-3xl font-bold text-navy">Settings</h1>
+      {settings ? (
+        <form
+          key={settings.allowPasscodeSignIn ? "passcode-on" : "passcode-off"}
+          className="mb-4 grid gap-3 rounded-2xl bg-white p-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const result = await updateSettings({ allowPasscodeSignIn: form.get("passcode-mode") === "on" });
+            setMessage(null);
+            setSignInMessage(result.ok ? "Sign-in method saved." : result.error);
+          }}
+        >
+          <h2 className="text-xl font-bold">Sign-in</h2>
+          <p className="text-sm">Email invitations stay available either way. The shared test passcode is offered only in a test deployment, and only when the server has TEST_SIGNIN_PASSCODE set. Production always refuses it.</p>
+          <fieldset className="grid gap-2 border-0 p-0">
+            <legend className="sr-only">Sign-in method</legend>
+            <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line px-3 py-2">
+              <input type="radio" name="passcode-mode" value="off" defaultChecked={!settings.allowPasscodeSignIn} />
+              <span className="font-semibold">Email invitation only</span>
+            </label>
+            <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line px-3 py-2">
+              <input type="radio" name="passcode-mode" value="on" defaultChecked={settings.allowPasscodeSignIn} />
+              <span className="font-semibold">Email invitation + Test passcode</span>
+            </label>
+          </fieldset>
+          <Button type="submit">Save sign-in method</Button>
+          {signInMessage ? <p ref={signInStatus} className="font-semibold" role="status">{signInMessage}</p> : null}
+          {mode === "demo" ? <p className="text-sm">In Fictitious Demo Mode this switch is kept for this browser session. The test passcode tab appears only after Supabase is connected.</p> : null}
+        </form>
+      ) : null}
       {settings ? (
         <form className="grid gap-3 rounded-2xl bg-white p-4" onSubmit={async (event) => {
           event.preventDefault();
@@ -230,6 +270,7 @@ export function SettingsScreen() {
             raceReportingEnabled: form.get("race") === "on",
             requireAdminMfa: form.get("mfa") === "on",
           });
+          setSignInMessage(null);
           setMessage(result.ok ? "Settings saved." : result.error);
         }}>
           <Field label="Age threshold 1" htmlFor="t1"><input id="t1" name="t1" inputMode="numeric" className={controlClass} defaultValue={settings.ageThresholds[0]} /></Field>
@@ -241,11 +282,12 @@ export function SettingsScreen() {
           <Field label="Notice version" htmlFor="notice-version"><input id="notice-version" name="notice-version" className={controlClass} defaultValue={settings.noticeVersion} /></Field>
           <Field label="Data collection notice" htmlFor="notice-text"><textarea id="notice-text" name="notice-text" className={`${controlClass} min-h-40 py-3`} defaultValue={settings.noticeText} /></Field>
           <label className="flex gap-3"><input type="checkbox" name="mfa" defaultChecked={settings.requireAdminMfa} /> Require administrator MFA when Supabase Auth is connected</label>
+          <p className="text-sm">Invited administrator accounts follow this requirement. A test administrator who signs in with the shared test passcode is not asked to enrol TOTP while the deployment is a test. Production still rejects passcode sign-in.</p>
           <label className="flex gap-3"><input type="checkbox" name="race" defaultChecked={settings.raceReportingEnabled} /> Enable suppressed race reporting for welfare planning</label>
           <Button type="submit">Save settings</Button>
         </form>
       ) : null}
-      <form className="mt-4 rounded-2xl bg-white p-4" onSubmit={async (event) => { event.preventDefault(); const phrase = String(new FormData(event.currentTarget).get("phrase") ?? ""); const result = await resetFictitiousData(phrase); setMessage(result.ok ? "Fictitious data restored." : result.error); }}>
+      <form className="mt-4 rounded-2xl bg-white p-4" onSubmit={async (event) => { event.preventDefault(); const phrase = String(new FormData(event.currentTarget).get("phrase") ?? ""); const result = await resetFictitiousData(phrase); setSignInMessage(null); setMessage(result.ok ? "Fictitious data restored." : result.error); }}>
         <h2 className="text-xl font-bold">Reset fictitious data</h2>
         <p className="text-sm">Type RESET FICTITIOUS DATA. This is refused when the database environment is production.</p>
         <Field label="Confirmation" htmlFor="phrase"><input id="phrase" name="phrase" className={controlClass} /></Field>
