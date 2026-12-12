@@ -251,6 +251,40 @@ describe("outreach workflows", () => {
     expect(result.state.audit.at(-1)?.changedFieldNames.join(" ")).not.toContain("Changed Name");
   });
 
+  it("saves a profile when TT, HH, and MMB are left blank", () => {
+    const blank = {
+      classifications: { TT: "" as const, HH: "" as const, MMB: "" as const },
+      noticeAcknowledgement: "" as const,
+      fictitiousConfirmed: false,
+      currentAssistanceStatus: "no_current_assistance" as const,
+      assistanceRecords: [],
+      additionalAssistanceStatus: "none_required" as const,
+      needs: [],
+      followUp: { enabled: false, description: "", priority: "routine" as const, dueDate: "", categoryId: "" },
+    };
+    const admin = submitProfile(state, sessionFor(state, IDS.admin), profileInput({ idempotencyKey: "blank-class-admin", ...blank }), deps(21));
+    expect(admin.ok).toBe(true);
+    if (!admin.ok) return;
+    expect(admin.data.queued).toBe(false);
+    expect(admin.state.classifications.filter((item) => item.householdId === admin.data.householdId)).toHaveLength(0);
+
+    const volunteer = submitProfile(
+      state,
+      sessionFor(state, IDS.vera),
+      profileInput({ idempotencyKey: "blank-class-volunteer", blockNumber: "404", streetName: "Blank Classification Road", unitNumber: "01-01", ...blank }),
+      deps(22),
+    );
+    expect(volunteer.ok).toBe(true);
+    if (!volunteer.ok) return;
+    expect(volunteer.data.queued).toBe(true);
+    expect(volunteer.state.submissions.find((item) => item.id === volunteer.data.submissionId)?.submittedProfile.classifications).toEqual({ TT: "", HH: "", MMB: "" });
+    const reviewed = reviewSubmission(volunteer.state, sessionFor(state, IDS.admin), { submissionId: volunteer.data.submissionId, decision: "verified" }, deps(23));
+    expect(reviewed.ok).toBe(true);
+    if (!reviewed.ok) return;
+    const submission = reviewed.state.submissions.find((item) => item.id === volunteer.data.submissionId);
+    expect(reviewed.state.classifications.filter((item) => item.householdId === submission?.householdId)).toHaveLength(0);
+  });
+
   it("saves a profile when no data-collection notice was recorded", () => {
     const before = state.notices.length;
     const submitted = submitProfile(state, sessionFor(state, IDS.vera), profileInput({ idempotencyKey: "no-notice", noticeAcknowledgement: "", fictitiousConfirmed: false }), deps(18));
