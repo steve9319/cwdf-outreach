@@ -18,4 +18,4 @@ alter table public.app_settings
   alter column allow_passcode_signin set not null;
 
 comment on column public.app_settings.allow_passcode_signin is
-  'When true, a test deployment may offer shared passcode sign-in beside email invitations. Production, and an empty TEST_SIGNIN_PASSCODE, still refuse it. The passcode is not stored in this table.';
+  'When true, a test deployment offers Test passcode only. When false, it offers Email invitation only. Production, and an empty TEST_SIGNIN_PASSCODE, still refuse passcode sign-in. The passcode is not stored in this table.';

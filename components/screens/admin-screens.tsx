@@ -239,21 +239,27 @@ export function SettingsScreen() {
           }}
         >
           <h2 className="text-xl font-bold">Sign-in</h2>
-          <p className="text-sm">Email invitations stay available either way. The shared test passcode is offered only in a test deployment, and only when the server has TEST_SIGNIN_PASSCODE set. Production always refuses it.</p>
+          <p className="text-sm">Choose one method. Test passcode only is active in a test deployment when TEST_SIGNIN_PASSCODE is set. Email invitation only hides the passcode form. Production, and an unset TEST_SIGNIN_PASSCODE, always use Email invitation only and refuse passcode sign-in.</p>
           <fieldset className="grid gap-2 border-0 p-0">
             <legend className="sr-only">Sign-in method</legend>
-            <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line px-3 py-2">
-              <input type="radio" name="passcode-mode" value="off" defaultChecked={!settings.allowPasscodeSignIn} />
-              <span className="font-semibold">Email invitation only</span>
+            <label className="flex min-h-12 items-start gap-3 rounded-xl border border-line px-3 py-3">
+              <input className="mt-1" type="radio" name="passcode-mode" value="on" defaultChecked={settings.allowPasscodeSignIn} />
+              <span>
+                <span className="block font-semibold">Test passcode only</span>
+                <span className="block text-sm">The sign-in screen shows the shared test passcode and a role picker. The email invitation form is hidden.</span>
+              </span>
             </label>
-            <label className="flex min-h-12 items-center gap-3 rounded-xl border border-line px-3 py-2">
-              <input type="radio" name="passcode-mode" value="on" defaultChecked={settings.allowPasscodeSignIn} />
-              <span className="font-semibold">Email invitation + Test passcode</span>
+            <label className="flex min-h-12 items-start gap-3 rounded-xl border border-line px-3 py-3">
+              <input className="mt-1" type="radio" name="passcode-mode" value="off" defaultChecked={!settings.allowPasscodeSignIn} />
+              <span>
+                <span className="block font-semibold">Email invitation only</span>
+                <span className="block text-sm">The sign-in screen shows the invitation email form. The test passcode form is hidden.</span>
+              </span>
             </label>
           </fieldset>
           <Button type="submit">Save sign-in method</Button>
           {signInMessage ? <p ref={signInStatus} className="font-semibold" role="status">{signInMessage}</p> : null}
-          {mode === "demo" ? <p className="text-sm">In Fictitious Demo Mode this switch is kept for this browser session. The test passcode tab appears only after Supabase is connected.</p> : null}
+          {mode === "demo" ? <p className="text-sm">In Fictitious Demo Mode this choice is kept for this browser session. The sign-in screen still shows the fictitious demo roles until Supabase is connected.</p> : null}
         </form>
       ) : null}
       {settings ? (

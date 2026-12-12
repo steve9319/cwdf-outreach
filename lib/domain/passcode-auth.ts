@@ -69,6 +69,17 @@ export function passcodeSignInAvailable(input: PasscodeGateInput): boolean {
   return passcodeSignInBlockReason(input) === null;
 }
 
+export type ConnectedSignInMethod = "passcode" | "email";
+
+/**
+ * A connected deployment shows exactly one sign-in method.
+ * `passcode` is test passcode only. `email` is email invitation only.
+ * Fictitious Demo Mode does not use this choice.
+ */
+export function connectedSignInMethod(input: PasscodeGateInput): ConnectedSignInMethod {
+  return passcodeSignInAvailable(input) ? "passcode" : "email";
+}
+
 export function evaluatePasscodeAttempt(input: PasscodeAttemptInput): PasscodeAttemptResult {
   const block = passcodeSignInBlockReason(input);
   if (block === "disabled") {

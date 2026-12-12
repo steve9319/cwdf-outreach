@@ -26,7 +26,6 @@ const PASSCODE_ROLES: { value: Role; label: string }[] = [
 export function LandingPage({ passcodeSignInOffered }: { passcodeSignInOffered: boolean }) {
   const router = useRouter();
   const { mode, testMode, loading, session, signInDemo } = useOutreach();
-  const [tab, setTab] = useState<"email" | "passcode">("email");
 
   return (
     <div className="min-h-screen bg-paper">
@@ -62,42 +61,7 @@ export function LandingPage({ passcodeSignInOffered }: { passcodeSignInOffered: 
             ))}
           </div>
         ) : passcodeSignInOffered ? (
-          <div className="mt-6 rounded-2xl bg-white p-4">
-            <div role="tablist" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-2xl bg-paper p-1">
-              <button
-                type="button"
-                role="tab"
-                id="signin-tab-email"
-                aria-selected={tab === "email"}
-                aria-controls="signin-panel-email"
-                className={`min-h-12 rounded-xl px-2 py-2 text-sm font-semibold leading-tight ${tab === "email" ? "bg-navy text-white" : "bg-white text-navy"}`}
-                onClick={() => setTab("email")}
-              >
-                Email invitation
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id="signin-tab-passcode"
-                data-testid="passcode-tab"
-                aria-selected={tab === "passcode"}
-                aria-controls="signin-panel-passcode"
-                className={`min-h-12 rounded-xl px-2 py-2 text-sm font-semibold leading-tight ${tab === "passcode" ? "bg-navy text-white" : "bg-white text-navy"}`}
-                onClick={() => setTab("passcode")}
-              >
-                Test passcode
-              </button>
-            </div>
-            {tab === "email" ? (
-              <div id="signin-panel-email" role="tabpanel" aria-labelledby="signin-tab-email" className="mt-4">
-                <EmailSignIn />
-              </div>
-            ) : (
-              <div id="signin-panel-passcode" role="tabpanel" aria-labelledby="signin-tab-passcode" className="mt-4">
-                <PasscodeSignIn />
-              </div>
-            )}
-          </div>
+          <PasscodeSignIn card />
         ) : (
           <EmailSignIn card />
         )}
@@ -116,6 +80,7 @@ function EmailSignIn({ card = false }: { card?: boolean }) {
 
   return (
     <form
+      data-testid="email-signin"
       className={card ? "mt-6 rounded-2xl bg-white p-4" : undefined}
       onSubmit={async (event) => {
         event.preventDefault();
@@ -146,7 +111,7 @@ function EmailSignIn({ card = false }: { card?: boolean }) {
   );
 }
 
-function PasscodeSignIn() {
+function PasscodeSignIn({ card = false }: { card?: boolean }) {
   const router = useRouter();
   const { signInWithPasscode } = useOutreach();
   const [role, setRole] = useState<Role>("volunteer");
@@ -156,6 +121,8 @@ function PasscodeSignIn() {
 
   return (
     <form
+      data-testid="passcode-signin"
+      className={card ? "mt-6 rounded-2xl bg-white p-4" : undefined}
       onSubmit={async (event) => {
         event.preventDefault();
         setPending(true);
